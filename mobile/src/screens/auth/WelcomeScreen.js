@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { AppButton, AppCard, ScreenContainer } from '../../components';
@@ -64,24 +64,27 @@ export default function WelcomeScreen({ navigation }) {
         ))}
       </View>
 
-      <View style={styles.noticeBox}>
-        <Ionicons
-          name="information-circle-outline"
-          size={20}
-          color={COLORS.primaryDark}
+      <View style={styles.actions}>
+        <AppButton
+          title="Sign In"
+          icon="log-in-outline"
+          onPress={() => navigation.navigate('Login')}
         />
-        <Text style={styles.noticeText}>
-          Onboarding is complete. In Phase 4, Login, Signup, and Role Selection
-          screens will connect here.
-        </Text>
-      </View>
+        <AppButton
+          title="Create Account"
+          icon="person-add-outline"
+          variant="outline"
+          onPress={() => navigation.navigate('RoleSelection')}
+        />
 
-      <AppButton
-        title="Replay Onboarding Slides"
-        icon="refresh-outline"
-        variant="outline"
-        onPress={handleReplayOnboarding}
-      />
+        <TouchableOpacity
+          onPress={handleReplayOnboarding}
+          style={styles.replayButton}
+          activeOpacity={0.7}
+        >
+          <Text style={styles.replayText}>Replay Onboarding Slides</Text>
+        </TouchableOpacity>
+      </View>
     </ScreenContainer>
   );
 }
@@ -112,7 +115,7 @@ const styles = StyleSheet.create({
   },
   cardList: {
     gap: SPACING.sm,
-    marginBottom: SPACING.md,
+    marginBottom: SPACING.lg,
   },
   roleCard: {
     flexDirection: 'row',
@@ -137,19 +140,16 @@ const styles = StyleSheet.create({
     ...TYPOGRAPHY.caption,
     marginTop: 2,
   },
-  noticeBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  actions: {
     gap: SPACING.sm,
-    backgroundColor: COLORS.primaryLight,
-    borderRadius: RADIUS.md,
-    padding: SPACING.md,
-    marginBottom: SPACING.md,
   },
-  noticeText: {
-    flex: 1,
+  replayButton: {
+    alignItems: 'center',
+    paddingVertical: SPACING.sm,
+  },
+  replayText: {
     fontSize: 13,
-    color: COLORS.primaryDark,
-    lineHeight: 19,
+    fontWeight: '600',
+    color: COLORS.textSecondary,
   },
 });
