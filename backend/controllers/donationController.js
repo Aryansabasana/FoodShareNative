@@ -204,8 +204,16 @@ async function getAvailableDonations(req, res, next) {
   try {
     await syncExpiredDonations();
 
-    const { search, category, location, sort, lat, lng, maxDistance } =
-      req.query;
+    const {
+      search,
+      category,
+      location,
+      sort,
+      lat,
+      lng,
+      maxDistance,
+      minServings,
+    } = req.query;
     const query = {
       status: 'Available',
       quantity: { $gt: 0 },
@@ -216,9 +224,13 @@ async function getAvailableDonations(req, res, next) {
       query.category = category;
     }
 
+    if (minServings && !Number.isNaN(Number(minServings)) && Number(minServings) > 0) {
+      query.servings = { $gte: Number(minServings) };
+    }
+
     if (search && String(search).trim()) {
       const regex = new RegExp(String(search).trim(), 'i');
-      query.$or = [{ title: regex }, { description: regex }];
+      query.$or = [{ title: regex }, { description: regex }, { category: regex }];
     }
 
     if (location && String(location).trim()) {

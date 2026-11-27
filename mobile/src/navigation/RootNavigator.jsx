@@ -22,6 +22,7 @@ import DonationDetailsScreen from '../screens/common/DonationDetailsScreen';
 import CreateDonationScreen from '../screens/donor/CreateDonationScreen';
 import DonationHistoryScreen from '../screens/donor/DonationHistoryScreen';
 import RequestFoodScreen from '../screens/receiver/RequestFoodScreen';
+import SearchFilterScreen from '../screens/receiver/SearchFilterScreen';
 import CollectionHistoryScreen from '../screens/receiver/CollectionHistoryScreen';
 import OrganizationProfileScreen from '../screens/ngo/OrganizationProfileScreen';
 
@@ -70,6 +71,7 @@ export default function RootNavigator() {
             component={DonationHistoryScreen}
           />
           <Stack.Screen name="RequestFood" component={RequestFoodScreen} />
+          <Stack.Screen name="SearchFilter" component={SearchFilterScreen} />
           <Stack.Screen
             name="CollectionHistory"
             component={CollectionHistoryScreen}

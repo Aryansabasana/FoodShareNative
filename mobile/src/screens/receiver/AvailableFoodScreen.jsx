@@ -48,10 +48,12 @@ export default function AvailableFoodScreen({ navigation, route }) {
 
   const [donations, setDonations] = useState([]);
   const [searchText, setSearchText] = useState('');
+  const [locationFilter, setLocationFilter] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedRadius, setSelectedRadius] = useState(
     initialRadius !== undefined ? initialRadius : 10
   );
+  const [minServings, setMinServings] = useState(0);
   const [sortBy, setSortBy] = useState('nearest');
   const [coords, setCoords] = useState(null);
   const [locationReady, setLocationReady] = useState(false);
@@ -65,6 +67,20 @@ export default function AvailableFoodScreen({ navigation, route }) {
       setSelectedRadius(route.params.initialRadius);
     }
   }, [route?.params?.initialRadius]);
+
+  useEffect(() => {
+    const applied = route?.params?.appliedFilters;
+    if (applied) {
+      setSearchText(applied.searchText || '');
+      setLocationFilter(applied.locationFilter || '');
+      setSelectedCategory(applied.selectedCategory || 'All');
+      setSelectedRadius(
+        applied.selectedRadius !== undefined ? applied.selectedRadius : null
+      );
+      setMinServings(applied.minServings || 0);
+      setSortBy(applied.sortBy || 'newest');
+    }
+  }, [route?.params?.appliedFilters]);
 
   const detectLocation = useCallback(async () => {
     try {
@@ -123,7 +139,9 @@ export default function AvailableFoodScreen({ navigation, route }) {
       setError('');
       const filters = {
         search: searchText.trim(),
+        location: locationFilter.trim(),
         category: selectedCategory,
+        minServings,
         sort: sortBy,
       };
 
@@ -145,7 +163,9 @@ export default function AvailableFoodScreen({ navigation, route }) {
     }
   }, [
     coords,
+    locationFilter,
     locationReady,
+    minServings,
     searchText,
     selectedCategory,
     selectedRadius,
@@ -179,29 +199,52 @@ export default function AvailableFoodScreen({ navigation, route }) {
         </TouchableOpacity>
       </View>
 
-      <View style={styles.searchBar}>
-        <Ionicons
-          name="search-outline"
-          size={18}
-          color={COLORS.secondaryText}
-        />
-        <TextInput
-          value={searchText}
-          onChangeText={setSearchText}
-          placeholder="Search food by name..."
-          placeholderTextColor={COLORS.secondaryText}
-          style={styles.searchInput}
-          returnKeyType="search"
-        />
-        {searchText ? (
-          <TouchableOpacity onPress={() => setSearchText('')}>
-            <Ionicons
-              name="close-circle"
-              size={18}
-              color={COLORS.secondaryText}
-            />
-          </TouchableOpacity>
-        ) : null}
+      <View style={styles.searchRow}>
+        <View style={styles.searchBar}>
+          <Ionicons
+            name="search-outline"
+            size={18}
+            color={COLORS.secondaryText}
+          />
+          <TextInput
+            value={searchText}
+            onChangeText={setSearchText}
+            placeholder="Search food by name or category..."
+            placeholderTextColor={COLORS.secondaryText}
+            style={styles.searchInput}
+            returnKeyType="search"
+          />
+          {searchText ? (
+            <TouchableOpacity onPress={() => setSearchText('')}>
+              <Ionicons
+                name="close-circle"
+                size={18}
+                color={COLORS.secondaryText}
+              />
+            </TouchableOpacity>
+          ) : null}
+        </View>
+
+        <TouchableOpacity
+          style={styles.filterBtn}
+          onPress={() =>
+            navigation.navigate('SearchFilter', {
+              currentFilters: {
+                searchText,
+                locationFilter,
+                selectedCategory,
+                selectedRadius,
+                minServings,
+                sortBy,
+              },
+            })
+          }
+        >
+          <Ionicons name="options-outline" size={20} color={COLORS.primary} />
+          {locationFilter || minServings > 0 ? (
+            <View style={styles.filterDot} />
+          ) : null}
+        </TouchableOpacity>
       </View>
 
       <View style={styles.filtersBlock}>
@@ -370,17 +413,42 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: 16,
+    gap: 8,
+  },
   searchBar: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.white,
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: 12,
-    marginHorizontal: 16,
     paddingHorizontal: 12,
     height: 44,
     gap: 8,
+  },
+  filterBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  filterDot: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: COLORS.accent,
   },
   searchInput: {
     flex: 1,

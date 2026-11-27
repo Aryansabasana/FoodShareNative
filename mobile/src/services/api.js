@@ -120,6 +120,9 @@ export async function getAvailableDonations(token, filters = {}) {
   if (filters.maxDistance !== undefined && filters.maxDistance !== null) {
     params.push(`maxDistance=${encodeURIComponent(filters.maxDistance)}`);
   }
+  if (filters.minServings && Number(filters.minServings) > 0) {
+    params.push(`minServings=${encodeURIComponent(filters.minServings)}`);
+  }
 
   const query = params.length > 0 ? `?${params.join('&')}` : '';
   return request(`/donations${query}`, {
