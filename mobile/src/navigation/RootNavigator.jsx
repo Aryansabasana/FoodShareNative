@@ -20,6 +20,8 @@ import AboutScreen from '../screens/common/AboutScreen';
 import DonationDetailsScreen from '../screens/common/DonationDetailsScreen';
 import CreateDonationScreen from '../screens/donor/CreateDonationScreen';
 import DonationHistoryScreen from '../screens/donor/DonationHistoryScreen';
+import RequestFoodScreen from '../screens/receiver/RequestFoodScreen';
+import CollectionHistoryScreen from '../screens/receiver/CollectionHistoryScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -63,6 +65,11 @@ export default function RootNavigator() {
           <Stack.Screen
             name="DonationHistory"
             component={DonationHistoryScreen}
+          />
+          <Stack.Screen name="RequestFood" component={RequestFoodScreen} />
+          <Stack.Screen
+            name="CollectionHistory"
+            component={CollectionHistoryScreen}
           />
         </Stack.Navigator>
       ) : (

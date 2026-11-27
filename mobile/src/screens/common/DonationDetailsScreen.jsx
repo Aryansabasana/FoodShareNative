@@ -265,6 +265,27 @@ export default function DonationDetailsScreen({ navigation, route }) {
           </View>
         ) : (
           <View style={styles.actionsColumn}>
+            {isAvailable ? (
+              <AppButton
+                title={
+                  user?.role === 'ngo'
+                    ? 'Request Bulk Donation'
+                    : 'Request Food'
+                }
+                icon="hand-left-outline"
+                onPress={() =>
+                  navigation.navigate('RequestFood', { donation })
+                }
+              />
+            ) : (
+              <View style={styles.unavailableBox}>
+                <Text style={styles.unavailableText}>
+                  This food listing is {donation.status.toLowerCase()} and
+                  cannot be requested.
+                </Text>
+              </View>
+            )}
+
             <AppButton
               title={showReportBox ? 'Cancel Report' : 'Report Unsafe Listing'}
               icon="flag-outline"
@@ -446,5 +467,16 @@ const styles = StyleSheet.create({
   },
   actionsColumn: {
     gap: 10,
+  },
+  unavailableBox: {
+    backgroundColor: COLORS.errorLight,
+    borderRadius: 12,
+    padding: 12,
+  },
+  unavailableText: {
+    color: COLORS.error,
+    fontSize: 13,
+    fontWeight: '600',
+    textAlign: 'center',
   },
 });

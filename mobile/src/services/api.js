@@ -194,3 +194,32 @@ export async function deleteDonation(token, donationId) {
     },
   });
 }
+
+export async function createFoodRequest(token, payload) {
+  return request('/requests', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function getMyRequests(token) {
+  return request('/requests/my-requests', {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+}
+
+export async function cancelFoodRequest(token, requestId) {
+  return request(`/requests/${requestId}`, {
+    method: 'DELETE',
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+}

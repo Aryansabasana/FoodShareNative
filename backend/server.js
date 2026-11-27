@@ -6,6 +6,7 @@ const mongoose = require('mongoose');
 const connectDB = require('./config/db');
 const authRoutes = require('./routes/authRoutes');
 const donationRoutes = require('./routes/donationRoutes');
+const requestRoutes = require('./routes/requestRoutes');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 
 dotenv.config();
@@ -39,6 +40,7 @@ app.get('/api/health', (req, res) => {
 // API Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/donations', donationRoutes);
+app.use('/api/requests', requestRoutes);
 
 // 404 and centralized error handlers
 app.use(notFoundHandler);
