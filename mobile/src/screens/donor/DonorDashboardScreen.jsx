@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useCallback, useState } from 'react';
 import {
+  ActivityIndicator,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -7,18 +9,78 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import AppButton from '../../components/AppButton';
-import StatusBadge from '../../components/StatusBadge';
+import DonationCard from '../../components/DonationCard';
+import EmptyState from '../../components/EmptyState';
 import COLORS from '../../constants/colors';
 import { useAuth } from '../../context/AuthContext';
+import { getDonationStats, getMyDonations } from '../../services/api';
 
 export default function DonorDashboardScreen({ navigation }) {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
+  const [stats, setStats] = useState({
+    totalDonations: 0,
+    mealsShared: 0,
+    activeDonors: 0,
+  });
+  const [myStats, setMyStats] = useState({
+    myTotal: 0,
+    myActive: 0,
+    myCollected: 0,
+    pendingRequests: 0,
+  });
+  const [recentDonations, setRecentDonations] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState('');
+
+  const loadDashboard = useCallback(async () => {
+    try {
+      setError('');
+      const [statsRes, donationsRes] = await Promise.all([
+        getDonationStats(token),
+        getMyDonations(token),
+      ]);
+
+      if (statsRes.stats) {
+        setStats(statsRes.stats);
+      }
+      if (statsRes.myStats) {
+        setMyStats(statsRes.myStats);
+      }
+      setRecentDonations((donationsRes.donations || []).slice(0, 3));
+    } catch (err) {
+      setError(err.message || 'Could not load dashboard data.');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [token]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadDashboard();
+    }, [loadDashboard])
+  );
+
+  const onRefresh = () => {
+    setRefreshing(true);
+    loadDashboard();
+  };
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={[COLORS.primary]}
+          />
+        }
+      >
         <View style={styles.topBar}>
           <View>
             <Text style={styles.greeting}>Hello, {user?.name}</Text>
@@ -50,28 +112,108 @@ export default function DonorDashboardScreen({ navigation }) {
             Together, we can reduce food waste.
           </Text>
           <Text style={styles.bannerText}>
-            Share surplus food with people and NGOs nearby before it expires.
+            You have {myStats.myActive} active listing(s) and{' '}
+            {myStats.pendingRequests} pending request(s).
           </Text>
         </View>
 
-        <View style={styles.card}>
-          <View style={styles.cardHeader}>
-            <Text style={styles.cardTitle}>Donor Account Active</Text>
-            <StatusBadge status="DONOR" />
+        {error ? (
+          <View style={styles.errorBox}>
+            <Text style={styles.errorText}>{error}</Text>
           </View>
-          <Text style={styles.cardBody}>
-            From your Donor workspace, you will be able to post surplus food
-            listings, review collection requests, and track your donation
-            history.
-          </Text>
+        ) : null}
 
-          <AppButton
-            title="View Food Safety Guidelines"
-            icon="shield-checkmark-outline"
-            variant="secondary"
-            onPress={() => navigation.navigate('About')}
-          />
+        <Text style={styles.sectionTitle}>Community Impact</Text>
+        <View style={styles.statsRow}>
+          <View style={styles.statCard}>
+            <Ionicons name="fast-food-outline" size={20} color={COLORS.primary} />
+            <Text style={styles.statNumber}>{stats.totalDonations}</Text>
+            <Text style={styles.statLabel}>Donations</Text>
+          </View>
+
+          <View style={styles.statCard}>
+            <Ionicons name="restaurant-outline" size={20} color={COLORS.accent} />
+            <Text style={styles.statNumber}>{stats.mealsShared}</Text>
+            <Text style={styles.statLabel}>Meals Shared</Text>
+          </View>
+
+          <View style={styles.statCard}>
+            <Ionicons name="people-outline" size={20} color={COLORS.darkGreen} />
+            <Text style={styles.statNumber}>{stats.activeDonors}</Text>
+            <Text style={styles.statLabel}>Active Donors</Text>
+          </View>
         </View>
+
+        <Text style={styles.sectionTitle}>Quick Actions</Text>
+        <View style={styles.actionsRow}>
+          <TouchableOpacity
+            style={styles.actionCard}
+            onPress={() => navigation.navigate('MyDonations')}
+          >
+            <View style={styles.actionIcon}>
+              <Ionicons name="list-outline" size={22} color={COLORS.primary} />
+            </View>
+            <Text style={styles.actionLabel}>My Donations</Text>
+            <Text style={styles.actionCount}>{myStats.myTotal} total</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.actionCard}
+            onPress={() => navigation.navigate('DonationHistory')}
+          >
+            <View style={styles.actionIcon}>
+              <Ionicons name="time-outline" size={22} color={COLORS.primary} />
+            </View>
+            <Text style={styles.actionLabel}>History</Text>
+            <Text style={styles.actionCount}>
+              {myStats.myCollected} collected
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.actionCard}
+            onPress={() => navigation.navigate('About')}
+          >
+            <View style={styles.actionIcon}>
+              <Ionicons
+                name="shield-checkmark-outline"
+                size={22}
+                color={COLORS.primary}
+              />
+            </View>
+            <Text style={styles.actionLabel}>Food Safety</Text>
+            <Text style={styles.actionCount}>Guidelines</Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.sectionHeaderRow}>
+          <Text style={styles.sectionTitle}>Your Recent Donations</Text>
+          <TouchableOpacity onPress={() => navigation.navigate('MyDonations')}>
+            <Text style={styles.seeAllText}>See All</Text>
+          </TouchableOpacity>
+        </View>
+
+        {loading ? (
+          <ActivityIndicator
+            size="large"
+            color={COLORS.primary}
+            style={styles.loader}
+          />
+        ) : recentDonations.length === 0 ? (
+          <View style={styles.emptyCard}>
+            <EmptyState
+              icon="nutrition-outline"
+              title="No donations posted yet"
+              message="Your posted food donations will appear here. Donation creation opens in Phase 10."
+            />
+          </View>
+        ) : (
+          <View style={styles.list}>
+            {recentDonations.map((item) => (
+              <DonationCard key={item._id} donation={item} />
+            ))}
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -84,7 +226,7 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: 16,
-    gap: 16,
+    gap: 14,
   },
   topBar: {
     flexDirection: 'row',
@@ -140,27 +282,97 @@ const styles = StyleSheet.create({
     color: COLORS.lightGreen,
     lineHeight: 20,
   },
-  card: {
-    backgroundColor: COLORS.white,
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    gap: 12,
+  errorBox: {
+    backgroundColor: COLORS.errorLight,
+    borderRadius: 10,
+    padding: 12,
   },
-  cardHeader: {
+  errorText: {
+    color: COLORS.error,
+    fontSize: 13,
+  },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: COLORS.text,
+  },
+  sectionHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  cardTitle: {
-    fontSize: 16,
+  seeAllText: {
+    fontSize: 14,
     fontWeight: '600',
+    color: COLORS.primary,
+  },
+  statsRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  statCard: {
+    flex: 1,
+    backgroundColor: COLORS.white,
+    borderRadius: 14,
+    padding: 12,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    gap: 4,
+  },
+  statNumber: {
+    fontSize: 20,
+    fontWeight: 'bold',
     color: COLORS.text,
   },
-  cardBody: {
-    fontSize: 14,
+  statLabel: {
+    fontSize: 12,
     color: COLORS.secondaryText,
-    lineHeight: 20,
+    textAlign: 'center',
+  },
+  actionsRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  actionCard: {
+    flex: 1,
+    backgroundColor: COLORS.white,
+    borderRadius: 14,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+  },
+  actionIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 12,
+    backgroundColor: COLORS.lightGreen,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
+  actionLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.text,
+    textAlign: 'center',
+  },
+  actionCount: {
+    fontSize: 11,
+    color: COLORS.secondaryText,
+    marginTop: 2,
+  },
+  loader: {
+    marginVertical: 24,
+  },
+  emptyCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  list: {
+    gap: 10,
   },
 });

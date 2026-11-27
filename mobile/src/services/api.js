@@ -69,3 +69,21 @@ export async function getCurrentUser(token) {
     },
   });
 }
+
+export async function getDonationStats(token) {
+  return request('/donations/stats', {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+}
+
+export async function getMyDonations(token) {
+  return request('/donations/my-donations', {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+}
