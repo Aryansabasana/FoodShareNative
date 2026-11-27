@@ -11,8 +11,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import DonationCard from '../../components/DonationCard';
-import EmptyState from '../../components/EmptyState';
+import DonationCard from '../../components/common/DonationCard';
+import EmptyState from '../../components/common/EmptyState';
 import COLORS from '../../constants/colors';
 import { useAuth } from '../../context/AuthContext';
 import { getMyDonations } from '../../services/api';

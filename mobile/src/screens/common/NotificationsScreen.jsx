@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import EmptyState from '../../components/EmptyState';
+import EmptyState from '../../components/common/EmptyState';
 import COLORS from '../../constants/colors';
 
 export default function NotificationsScreen({ navigation }) {

@@ -9,7 +9,7 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import AppButton from '../../components/AppButton';
+import AppButton from '../../components/common/AppButton';
 import COLORS from '../../constants/colors';
 
 const ROLES = [

@@ -1,8 +1,8 @@
 import React from 'react';
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import COLORS from '../constants/colors';
-import { SERVER_URL } from '../services/api';
+import COLORS from '../../constants/colors';
+import { SERVER_URL } from '../../services/api';
 import StatusBadge from './StatusBadge';
 
 export default function DonationCard({ donation, onPress }) {

@@ -10,8 +10,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import AppButton from '../../components/AppButton';
-import AppInput from '../../components/AppInput';
+import AppButton from '../../components/common/AppButton';
+import AppInput from '../../components/common/AppInput';
 import COLORS from '../../constants/colors';
 import { useAuth } from '../../context/AuthContext';
 

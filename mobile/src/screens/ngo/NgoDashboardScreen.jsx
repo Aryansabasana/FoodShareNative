@@ -8,8 +8,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import AppButton from '../../components/AppButton';
-import StatusBadge from '../../components/StatusBadge';
+import AppButton from '../../components/common/AppButton';
+import StatusBadge from '../../components/common/StatusBadge';
 import COLORS from '../../constants/colors';
 import { useAuth } from '../../context/AuthContext';
 
