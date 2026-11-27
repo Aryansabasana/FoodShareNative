@@ -254,3 +254,30 @@ export async function verifyNgoDemo(token, organizationName) {
     body: JSON.stringify({ organizationName }),
   });
 }
+
+export async function getNotifications(token) {
+  return request('/notifications', {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+}
+
+export async function markNotificationRead(token, notificationId) {
+  return request(`/notifications/${notificationId}/read`, {
+    method: 'PUT',
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+}
+
+export async function markAllNotificationsRead(token) {
+  return request('/notifications/read-all', {
+    method: 'PUT',
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+}

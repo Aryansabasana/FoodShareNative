@@ -20,6 +20,7 @@ import AppInput from '../../components/common/AppInput';
 import COLORS from '../../constants/colors';
 import { useAuth } from '../../context/AuthContext';
 import { createDonation, SERVER_URL, updateDonation } from '../../services/api';
+import { scheduleDeadlineReminder } from '../../services/notifications';
 
 const FOOD_CATEGORIES = [
   'Cooked Meals',
@@ -311,6 +312,7 @@ export default function CreateDonationScreen({ navigation, route }) {
         ]);
       } else {
         await createDonation(token, payload);
+        await scheduleDeadlineReminder(title.trim(), expiryTime);
         Alert.alert(
           'Donation Posted!',
           'Your surplus food is now visible to receivers and NGOs.',
