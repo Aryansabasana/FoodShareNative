@@ -281,3 +281,30 @@ export async function markAllNotificationsRead(token) {
     },
   });
 }
+
+export async function getUserProfile(token) {
+  return request('/users/profile', {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+}
+
+export async function updateUserProfile(token, payload) {
+  const isFormData = payload instanceof FormData;
+  const headers = {
+    Accept: 'application/json',
+    Authorization: `Bearer ${token}`,
+  };
+
+  if (!isFormData) {
+    headers['Content-Type'] = 'application/json';
+  }
+
+  return request('/users/profile', {
+    method: 'PUT',
+    headers,
+    body: isFormData ? payload : JSON.stringify(payload),
+  });
+}

@@ -17,6 +17,7 @@ import NgoTabs from './NgoTabs';
 import NotificationsScreen from '../screens/common/NotificationsScreen';
 import SettingsScreen from '../screens/common/SettingsScreen';
 import AboutScreen from '../screens/common/AboutScreen';
+import EditProfileScreen from '../screens/common/EditProfileScreen';
 import DonationDetailsScreen from '../screens/common/DonationDetailsScreen';
 import CreateDonationScreen from '../screens/donor/CreateDonationScreen';
 import DonationHistoryScreen from '../screens/donor/DonationHistoryScreen';
@@ -55,6 +56,7 @@ export default function RootNavigator() {
           <Stack.Screen name="Notifications" component={NotificationsScreen} />
           <Stack.Screen name="Settings" component={SettingsScreen} />
           <Stack.Screen name="About" component={AboutScreen} />
+          <Stack.Screen name="EditProfile" component={EditProfileScreen} />
           <Stack.Screen
             name="DonationDetails"
             component={DonationDetailsScreen}

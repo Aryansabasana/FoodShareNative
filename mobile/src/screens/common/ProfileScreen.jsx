@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   Alert,
+  Image,
   ScrollView,
   StyleSheet,
   Text,
@@ -13,6 +14,7 @@ import AppButton from '../../components/common/AppButton';
 import StatusBadge from '../../components/common/StatusBadge';
 import COLORS from '../../constants/colors';
 import { useAuth } from '../../context/AuthContext';
+import { SERVER_URL } from '../../services/api';
 
 export default function ProfileScreen({ navigation }) {
   const { user, logout } = useAuth();
@@ -20,6 +22,12 @@ export default function ProfileScreen({ navigation }) {
   if (!user) {
     return null;
   }
+
+  const avatarUri = user.profileImage
+    ? user.profileImage.startsWith('http')
+      ? user.profileImage
+      : `${SERVER_URL}${user.profileImage}`
+    : null;
 
   const handleLogout = () => {
     Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
@@ -35,9 +43,13 @@ export default function ProfileScreen({ navigation }) {
 
         <View style={styles.profileCard}>
           <View style={styles.topRow}>
-            <View style={styles.avatar}>
-              <Ionicons name="person" size={28} color={COLORS.primary} />
-            </View>
+            {avatarUri ? (
+              <Image source={{ uri: avatarUri }} style={styles.avatarImage} />
+            ) : (
+              <View style={styles.avatar}>
+                <Ionicons name="person" size={28} color={COLORS.primary} />
+              </View>
+            )}
             <View style={styles.userInfo}>
               <Text style={styles.userName}>{user.name}</Text>
               <Text style={styles.userEmail}>{user.email}</Text>
@@ -78,6 +90,13 @@ export default function ProfileScreen({ navigation }) {
               />
             </View>
           ) : null}
+
+          <AppButton
+            title="Edit Profile & Photo"
+            icon="create-outline"
+            variant="secondary"
+            onPress={() => navigation.navigate('EditProfile')}
+          />
         </View>
 
         <View style={styles.menuCard}>
@@ -212,6 +231,12 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.lightGreen,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  avatarImage: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    backgroundColor: COLORS.grayLight,
   },
   userInfo: {
     flex: 1,

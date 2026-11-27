@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -16,7 +17,11 @@ import DonationCard from '../../components/common/DonationCard';
 import EmptyState from '../../components/common/EmptyState';
 import COLORS from '../../constants/colors';
 import { useAuth } from '../../context/AuthContext';
-import { getAvailableDonations, getDonationStats } from '../../services/api';
+import {
+  getAvailableDonations,
+  getDonationStats,
+  SERVER_URL,
+} from '../../services/api';
 
 export default function ReceiverDashboardScreen({ navigation }) {
   const { user, token } = useAuth();
@@ -138,7 +143,14 @@ export default function ReceiverDashboardScreen({ navigation }) {
               style={styles.avatarButton}
               onPress={() => navigation.navigate('Profile')}
             >
-              <Ionicons name="person" size={20} color={COLORS.white} />
+              {user?.profileImage ? (
+                <Image
+                  source={{ uri: `${SERVER_URL}${user.profileImage}` }}
+                  style={styles.avatarImg}
+                />
+              ) : (
+                <Ionicons name="person" size={20} color={COLORS.white} />
+              )}
             </TouchableOpacity>
           </View>
         </View>
@@ -354,6 +366,12 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  avatarImg: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
   },
   banner: {
     backgroundColor: COLORS.primary,
