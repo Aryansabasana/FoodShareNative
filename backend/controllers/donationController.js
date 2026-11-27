@@ -2,6 +2,24 @@ const Donation = require('../models/Donation');
 const Request = require('../models/Request');
 const User = require('../models/User');
 
+// Calculates straight-line distance in kilometers between two GPS coordinates.
+function calculateDistanceKm(lat1, lon1, lat2, lon2) {
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const earthRadiusKm = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) *
+      Math.cos(toRad(lat2)) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return Math.round(earthRadiusKm * c * 10) / 10;
+}
+
 // Marks expired active donations so donors and receivers see accurate statuses.
 async function syncExpiredDonations(filter = {}) {
   await Donation.updateMany(
@@ -19,11 +37,17 @@ async function getPlatformStats(req, res, next) {
   try {
     await syncExpiredDonations();
 
-    const [totalDonations, activeDonors, collectedDonations] = await Promise.all([
-      Donation.countDocuments(),
-      User.countDocuments({ role: 'donor' }),
-      Donation.find({ status: 'Collected' }).select('servings'),
-    ]);
+    const [totalDonations, activeDonors, availableNow, collectedDonations] =
+      await Promise.all([
+        Donation.countDocuments(),
+        User.countDocuments({ role: 'donor' }),
+        Donation.countDocuments({
+          status: 'Available',
+          quantity: { $gt: 0 },
+          expiryTime: { $gt: new Date() },
+        }),
+        Donation.find({ status: 'Collected' }).select('servings'),
+      ]);
 
     let mealsShared = 0;
     for (let i = 0; i < collectedDonations.length; i += 1) {
@@ -53,6 +77,7 @@ async function getPlatformStats(req, res, next) {
         totalDonations,
         mealsShared,
         activeDonors,
+        availableNow,
       },
       myStats,
     });
@@ -179,7 +204,8 @@ async function getAvailableDonations(req, res, next) {
   try {
     await syncExpiredDonations();
 
-    const { search, category, location, sort } = req.query;
+    const { search, category, location, sort, lat, lng, maxDistance } =
+      req.query;
     const query = {
       status: 'Available',
       quantity: { $gt: 0 },
@@ -206,9 +232,50 @@ async function getAvailableDonations(req, res, next) {
       .populate('donorId', 'name phone address organizationName isVerified')
       .sort(sortOption);
 
+    const userLat = lat !== undefined ? Number(lat) : NaN;
+    const userLng = lng !== undefined ? Number(lng) : NaN;
+    const hasUserCoords = !Number.isNaN(userLat) && !Number.isNaN(userLng);
+    const radiusLimit =
+      maxDistance !== undefined && maxDistance !== ''
+        ? Number(maxDistance)
+        : NaN;
+
+    let results = donations.map((doc) => {
+      const item = doc.toObject();
+      if (
+        hasUserCoords &&
+        typeof item.latitude === 'number' &&
+        typeof item.longitude === 'number'
+      ) {
+        item.distanceKm = calculateDistanceKm(
+          userLat,
+          userLng,
+          item.latitude,
+          item.longitude
+        );
+      } else {
+        item.distanceKm = null;
+      }
+      return item;
+    });
+
+    if (hasUserCoords && !Number.isNaN(radiusLimit) && radiusLimit > 0) {
+      results = results.filter(
+        (item) => item.distanceKm !== null && item.distanceKm <= radiusLimit
+      );
+    }
+
+    if (sort === 'nearest' && hasUserCoords) {
+      results.sort((a, b) => {
+        if (a.distanceKm === null) return 1;
+        if (b.distanceKm === null) return -1;
+        return a.distanceKm - b.distanceKm;
+      });
+    }
+
     return res.status(200).json({
       success: true,
-      donations,
+      donations: results,
     });
   } catch (error) {
     return next(error);

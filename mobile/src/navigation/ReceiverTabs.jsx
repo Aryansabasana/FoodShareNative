@@ -3,6 +3,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import COLORS from '../constants/colors';
 import ReceiverDashboardScreen from '../screens/receiver/ReceiverDashboardScreen';
+import AvailableFoodScreen from '../screens/receiver/AvailableFoodScreen';
 import NotificationsScreen from '../screens/common/NotificationsScreen';
 import ProfileScreen from '../screens/common/ProfileScreen';
 
@@ -23,8 +24,10 @@ export default function ReceiverTabs() {
           paddingTop: 6,
         },
         tabBarIcon: ({ focused, color, size }) => {
-          let iconName = 'compass-outline';
+          let iconName = 'home-outline';
           if (route.name === 'Home') {
+            iconName = focused ? 'home' : 'home-outline';
+          } else if (route.name === 'Browse') {
             iconName = focused ? 'compass' : 'compass-outline';
           } else if (route.name === 'Alerts') {
             iconName = focused ? 'notifications' : 'notifications-outline';
@@ -36,6 +39,7 @@ export default function ReceiverTabs() {
       })}
     >
       <Tab.Screen name="Home" component={ReceiverDashboardScreen} />
+      <Tab.Screen name="Browse" component={AvailableFoodScreen} />
       <Tab.Screen name="Alerts" component={NotificationsScreen} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>

@@ -111,6 +111,15 @@ export async function getAvailableDonations(token, filters = {}) {
   if (filters.sort) {
     params.push(`sort=${encodeURIComponent(filters.sort)}`);
   }
+  if (filters.lat !== undefined && filters.lat !== null) {
+    params.push(`lat=${encodeURIComponent(filters.lat)}`);
+  }
+  if (filters.lng !== undefined && filters.lng !== null) {
+    params.push(`lng=${encodeURIComponent(filters.lng)}`);
+  }
+  if (filters.maxDistance !== undefined && filters.maxDistance !== null) {
+    params.push(`maxDistance=${encodeURIComponent(filters.maxDistance)}`);
+  }
 
   const query = params.length > 0 ? `?${params.join('&')}` : '';
   return request(`/donations${query}`, {

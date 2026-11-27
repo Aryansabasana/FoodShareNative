@@ -42,7 +42,21 @@ export default function DonationCard({ donation, onPress }) {
           <StatusBadge status={donation.status} />
         </View>
 
-        <Text style={styles.category}>{donation.category}</Text>
+        <View style={styles.categoryRow}>
+          <Text style={styles.category}>{donation.category}</Text>
+          {typeof donation.distanceKm === 'number' ? (
+            <View style={styles.distanceBadge}>
+              <Ionicons
+                name="navigate-outline"
+                size={11}
+                color={COLORS.darkGreen}
+              />
+              <Text style={styles.distanceText}>
+                {donation.distanceKm} km away
+              </Text>
+            </View>
+          ) : null}
+        </View>
 
         <View style={styles.metaRow}>
           <View style={styles.metaItem}>
@@ -128,10 +142,30 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: COLORS.text,
   },
+  categoryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
   category: {
     fontSize: 12,
     fontWeight: '600',
     color: COLORS.primary,
+  },
+  distanceBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: COLORS.lightGreen,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+  },
+  distanceText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: COLORS.darkGreen,
   },
   metaRow: {
     flexDirection: 'row',
