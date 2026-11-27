@@ -81,6 +81,30 @@ export default function ProfileScreen({ navigation }) {
         </View>
 
         <View style={styles.menuCard}>
+          {user.role === 'ngo' ? (
+            <>
+              <TouchableOpacity
+                style={styles.menuItem}
+                onPress={() => navigation.navigate('OrganizationProfile')}
+              >
+                <View style={styles.menuLeft}>
+                  <Ionicons
+                    name="business-outline"
+                    size={20}
+                    color={COLORS.primary}
+                  />
+                  <Text style={styles.menuText}>Organization Profile</Text>
+                </View>
+                <Ionicons
+                  name="chevron-forward"
+                  size={18}
+                  color={COLORS.secondaryText}
+                />
+              </TouchableOpacity>
+              <View style={styles.divider} />
+            </>
+          ) : null}
+
           <TouchableOpacity
             style={styles.menuItem}
             onPress={() => navigation.navigate('Notifications')}

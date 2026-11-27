@@ -243,3 +243,14 @@ export async function updateRequestStatus(token, requestId, status) {
     body: JSON.stringify({ status }),
   });
 }
+
+export async function verifyNgoDemo(token, organizationName) {
+  return request('/users/verify-ngo', {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ organizationName }),
+  });
+}
