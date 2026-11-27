@@ -33,6 +33,14 @@ async function registerUser(req, res, next) {
       });
     }
 
+    const phoneDigits = String(phone).replace(/\D/g, '');
+    if (phoneDigits.length < 10 || phoneDigits.length > 15) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide a valid 10 to 15 digit phone number.',
+      });
+    }
+
     if (String(password).length < 6) {
       return res.status(400).json({
         success: false,

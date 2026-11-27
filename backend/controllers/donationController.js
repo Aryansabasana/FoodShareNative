@@ -2,6 +2,27 @@ const Donation = require('../models/Donation');
 const Request = require('../models/Request');
 const User = require('../models/User');
 
+const NON_FOOD_KEYWORDS = [
+  'medicine',
+  'medicines',
+  'tablet',
+  'tablets',
+  'capsule',
+  'capsules',
+  'syrup',
+  'pharmacy',
+  'prescription',
+];
+
+function escapeRegex(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function hasNonFoodKeyword(title = '', description = '') {
+  const combined = `${title} ${description}`.toLowerCase();
+  return NON_FOOD_KEYWORDS.some((word) => combined.includes(word));
+}
+
 // Calculates straight-line distance in kilometers between two GPS coordinates.
 function calculateDistanceKm(lat1, lon1, lat2, lon2) {
   const toRad = (deg) => (deg * Math.PI) / 180;
@@ -120,6 +141,14 @@ async function createDonation(req, res, next) {
       });
     }
 
+    if (hasNonFoodKeyword(title, description)) {
+      return res.status(400).json({
+        success: false,
+        message:
+          'Medicines and non-food items are not permitted on FoodShare.',
+      });
+    }
+
     const numericQty = Number(quantity);
     const numericServings = Number(servings);
 
@@ -229,12 +258,15 @@ async function getAvailableDonations(req, res, next) {
     }
 
     if (search && String(search).trim()) {
-      const regex = new RegExp(String(search).trim(), 'i');
+      const regex = new RegExp(escapeRegex(String(search).trim()), 'i');
       query.$or = [{ title: regex }, { description: regex }, { category: regex }];
     }
 
     if (location && String(location).trim()) {
-      query.pickupAddress = new RegExp(String(location).trim(), 'i');
+      query.pickupAddress = new RegExp(
+        escapeRegex(String(location).trim()),
+        'i'
+      );
     }
 
     const sortOption =

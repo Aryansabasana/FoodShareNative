@@ -31,13 +31,26 @@ export const SERVER_ROOT_URL = API_URL.replace('/api', '');
 export const SERVER_URL = SERVER_ROOT_URL;
 
 async function request(endpoint, options = {}) {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 15000);
+
   let response;
   try {
-    response = await fetch(`${API_URL}${endpoint}`, options);
+    response = await fetch(`${API_URL}${endpoint}`, {
+      ...options,
+      signal: controller.signal,
+    });
   } catch (error) {
+    if (error.name === 'AbortError') {
+      throw new Error(
+        'Request timed out. Please check your Wi-Fi connection and try again.'
+      );
+    }
     throw new Error(
       `Cannot connect to backend at ${API_URL} (${error.message}). Make sure the backend server is running and your phone is on the same Wi-Fi.`
     );
+  } finally {
+    clearTimeout(timeoutId);
   }
 
   const rawText = await response.text();

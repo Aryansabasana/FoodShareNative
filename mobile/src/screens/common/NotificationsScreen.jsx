@@ -49,14 +49,16 @@ export default function NotificationsScreen({ navigation }) {
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState('');
 
   const loadNotifications = useCallback(async () => {
     try {
+      setError('');
       const data = await getNotifications(token);
       setNotifications(data.notifications || []);
       setUnreadCount(data.unreadCount || 0);
-    } catch (error) {
-      // Keep UI state on transient error
+    } catch (err) {
+      setError(err.message || 'Could not load notifications.');
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -152,6 +154,15 @@ export default function NotificationsScreen({ navigation }) {
           </TouchableOpacity>
         </View>
       </View>
+
+      {error ? (
+        <View style={styles.errorBox}>
+          <Text style={styles.errorText}>{error}</Text>
+          <TouchableOpacity onPress={loadNotifications}>
+            <Text style={styles.retryText}>Retry</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
 
       {loading ? (
         <View style={styles.center}>
@@ -286,6 +297,27 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  errorBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginHorizontal: 16,
+    marginBottom: 10,
+    padding: 12,
+    borderRadius: 10,
+    backgroundColor: COLORS.errorLight,
+    gap: 10,
+  },
+  errorText: {
+    flex: 1,
+    color: COLORS.error,
+    fontSize: 13,
+  },
+  retryText: {
+    color: COLORS.primaryDark,
+    fontSize: 13,
+    fontWeight: 'bold',
   },
   listContent: {
     paddingHorizontal: 16,

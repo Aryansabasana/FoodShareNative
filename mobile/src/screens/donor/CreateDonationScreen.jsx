@@ -209,9 +209,23 @@ export default function CreateDonationScreen({ navigation, route }) {
 
   const validateForm = () => {
     const newErrors = {};
+    const combinedText = `${title} ${description}`.toLowerCase();
+    const blockedWords = [
+      'medicine',
+      'medicines',
+      'tablet',
+      'tablets',
+      'capsule',
+      'capsules',
+      'syrup',
+      'pharmacy',
+    ];
 
     if (!title.trim()) {
       newErrors.title = 'Food title is required.';
+    } else if (blockedWords.some((word) => combinedText.includes(word))) {
+      newErrors.title =
+        'FoodShare only supports edible food (no medicines or non-food items).';
     }
     if (!description.trim()) {
       newErrors.description = 'Please describe the food item.';

@@ -1,6 +1,10 @@
 const Donation = require('../models/Donation');
 const Notification = require('../models/Notification');
 
+function escapeRegex(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 // Creates deadline reminders for active donations expiring within 2 hours.
 async function checkApproachingDeadlines(userId) {
   const now = new Date();
@@ -18,7 +22,7 @@ async function checkApproachingDeadlines(userId) {
     const recentExists = await Notification.findOne({
       userId,
       type: 'deadline_reminder',
-      message: { $regex: donation.title, $options: 'i' },
+      message: { $regex: escapeRegex(donation.title), $options: 'i' },
       createdAt: { $gte: new Date(now.getTime() - 3 * 60 * 60 * 1000) },
     });
 

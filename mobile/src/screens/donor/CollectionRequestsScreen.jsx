@@ -28,13 +28,15 @@ export default function CollectionRequestsScreen({ navigation }) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [busyId, setBusyId] = useState('');
+  const [error, setError] = useState('');
 
   const loadRequests = useCallback(async () => {
     try {
+      setError('');
       const data = await getReceivedRequests(token);
       setRequests(data.requests || []);
-    } catch (error) {
-      // Keep UI state if fetch fails
+    } catch (err) {
+      setError(err.message || 'Could not load collection requests.');
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -219,6 +221,15 @@ export default function CollectionRequestsScreen({ navigation }) {
         })}
       </View>
 
+      {error ? (
+        <View style={styles.errorBox}>
+          <Text style={styles.errorText}>{error}</Text>
+          <TouchableOpacity onPress={loadRequests}>
+            <Text style={styles.retryText}>Retry</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
+
       {loading ? (
         <View style={styles.center}>
           <ActivityIndicator size="large" color={COLORS.primary} />
@@ -303,6 +314,27 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  errorBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginHorizontal: 16,
+    marginBottom: 10,
+    padding: 12,
+    borderRadius: 10,
+    backgroundColor: COLORS.errorLight,
+    gap: 10,
+  },
+  errorText: {
+    flex: 1,
+    color: COLORS.error,
+    fontSize: 13,
+  },
+  retryText: {
+    color: COLORS.primaryDark,
+    fontSize: 13,
+    fontWeight: 'bold',
   },
   listContent: {
     paddingHorizontal: 16,
