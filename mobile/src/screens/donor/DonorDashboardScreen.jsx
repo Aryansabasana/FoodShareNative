@@ -208,7 +208,15 @@ export default function DonorDashboardScreen({ navigation }) {
         ) : (
           <View style={styles.list}>
             {recentDonations.map((item) => (
-              <DonationCard key={item._id} donation={item} />
+              <DonationCard
+                key={item._id}
+                donation={item}
+                onPress={() =>
+                  navigation.navigate('DonationDetails', {
+                    donationId: item._id,
+                  })
+                }
+              />
             ))}
           </View>
         )}

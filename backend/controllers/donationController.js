@@ -174,6 +174,123 @@ async function createDonation(req, res, next) {
   }
 }
 
+// GET /api/donations (Available non-expired food listings with optional filters)
+async function getAvailableDonations(req, res, next) {
+  try {
+    await syncExpiredDonations();
+
+    const { search, category, location, sort } = req.query;
+    const query = {
+      status: 'Available',
+      quantity: { $gt: 0 },
+      expiryTime: { $gt: new Date() },
+    };
+
+    if (category && category !== 'All') {
+      query.category = category;
+    }
+
+    if (search && String(search).trim()) {
+      const regex = new RegExp(String(search).trim(), 'i');
+      query.$or = [{ title: regex }, { description: regex }];
+    }
+
+    if (location && String(location).trim()) {
+      query.pickupAddress = new RegExp(String(location).trim(), 'i');
+    }
+
+    const sortOption =
+      sort === 'expiry' ? { expiryTime: 1 } : { createdAt: -1 };
+
+    const donations = await Donation.find(query)
+      .populate('donorId', 'name phone address organizationName isVerified')
+      .sort(sortOption);
+
+    return res.status(200).json({
+      success: true,
+      donations,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+// GET /api/donations/:id
+async function getDonationById(req, res, next) {
+  try {
+    const donation = await Donation.findById(req.params.id).populate(
+      'donorId',
+      'name phone address organizationName isVerified'
+    );
+
+    if (!donation) {
+      return res.status(404).json({
+        success: false,
+        message: 'Donation not found.',
+      });
+    }
+
+    if (
+      donation.status === 'Available' &&
+      new Date(donation.expiryTime) <= new Date()
+    ) {
+      donation.status = 'Expired';
+      await donation.save();
+    }
+
+    return res.status(200).json({
+      success: true,
+      donation,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+// POST /api/donations/:id/report
+async function reportDonation(req, res, next) {
+  try {
+    const { reason } = req.body;
+    if (!reason || !String(reason).trim()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide a reason for reporting this listing.',
+      });
+    }
+
+    const donation = await Donation.findById(req.params.id);
+    if (!donation) {
+      return res.status(404).json({
+        success: false,
+        message: 'Donation not found.',
+      });
+    }
+
+    const alreadyReported = donation.reports.some(
+      (r) => r.userId && r.userId.toString() === req.user._id.toString()
+    );
+    if (alreadyReported) {
+      return res.status(400).json({
+        success: false,
+        message: 'You have already reported this listing.',
+      });
+    }
+
+    donation.reports.push({
+      userId: req.user._id,
+      reason: String(reason).trim(),
+    });
+    await donation.save();
+
+    return res.status(200).json({
+      success: true,
+      message: 'Thank you. Your safety report has been recorded.',
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
 // GET /api/donations/my-donations (Donor only)
 async function getMyDonations(req, res, next) {
   try {
@@ -349,6 +466,9 @@ async function deleteDonation(req, res, next) {
 module.exports = {
   getPlatformStats,
   createDonation,
+  getAvailableDonations,
+  getDonationById,
+  reportDonation,
   getMyDonations,
   updateDonation,
   deleteDonation,

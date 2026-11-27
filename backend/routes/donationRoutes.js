@@ -2,6 +2,9 @@ const express = require('express');
 const {
   getPlatformStats,
   createDonation,
+  getAvailableDonations,
+  getDonationById,
+  reportDonation,
   getMyDonations,
   updateDonation,
   deleteDonation,
@@ -13,6 +16,9 @@ const router = express.Router();
 
 router.get('/stats', protect, getPlatformStats);
 router.get('/my-donations', protect, authorizeRoles('donor'), getMyDonations);
+router.get('/', protect, getAvailableDonations);
+router.get('/:id', protect, getDonationById);
+router.post('/:id/report', protect, reportDonation);
 
 router.post(
   '/',

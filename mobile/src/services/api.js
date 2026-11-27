@@ -97,6 +97,50 @@ export async function getMyDonations(token) {
   });
 }
 
+export async function getAvailableDonations(token, filters = {}) {
+  const params = [];
+  if (filters.search) {
+    params.push(`search=${encodeURIComponent(filters.search)}`);
+  }
+  if (filters.category && filters.category !== 'All') {
+    params.push(`category=${encodeURIComponent(filters.category)}`);
+  }
+  if (filters.location) {
+    params.push(`location=${encodeURIComponent(filters.location)}`);
+  }
+  if (filters.sort) {
+    params.push(`sort=${encodeURIComponent(filters.sort)}`);
+  }
+
+  const query = params.length > 0 ? `?${params.join('&')}` : '';
+  return request(`/donations${query}`, {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+}
+
+export async function getDonationById(token, donationId) {
+  return request(`/donations/${donationId}`, {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+}
+
+export async function reportDonation(token, donationId, reason) {
+  return request(`/donations/${donationId}/report`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ reason }),
+  });
+}
+
 export async function createDonation(token, payload) {
   const isFormData = payload instanceof FormData;
   const headers = {

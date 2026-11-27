@@ -113,7 +113,16 @@ export default function MyDonationsScreen({ navigation }) {
               colors={[COLORS.primary]}
             />
           }
-          renderItem={({ item }) => <DonationCard donation={item} />}
+          renderItem={({ item }) => (
+            <DonationCard
+              donation={item}
+              onPress={() =>
+                navigation.navigate('DonationDetails', {
+                  donationId: item._id,
+                })
+              }
+            />
+          )}
           ListEmptyComponent={
             <EmptyState
               icon="fast-food-outline"
