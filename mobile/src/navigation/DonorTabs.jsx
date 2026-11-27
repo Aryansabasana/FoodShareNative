@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import COLORS from '../constants/colors';
 import DonorDashboardScreen from '../screens/donor/DonorDashboardScreen';
 import MyDonationsScreen from '../screens/donor/MyDonationsScreen';
+import CollectionRequestsScreen from '../screens/donor/CollectionRequestsScreen';
 import NotificationsScreen from '../screens/common/NotificationsScreen';
 import ProfileScreen from '../screens/common/ProfileScreen';
 
@@ -29,6 +30,8 @@ export default function DonorTabs() {
             iconName = focused ? 'home' : 'home-outline';
           } else if (route.name === 'MyDonations') {
             iconName = focused ? 'list' : 'list-outline';
+          } else if (route.name === 'Requests') {
+            iconName = focused ? 'hand-left' : 'hand-left-outline';
           } else if (route.name === 'Alerts') {
             iconName = focused ? 'notifications' : 'notifications-outline';
           } else if (route.name === 'Profile') {
@@ -42,8 +45,9 @@ export default function DonorTabs() {
       <Tab.Screen
         name="MyDonations"
         component={MyDonationsScreen}
-        options={{ title: 'My Donations' }}
+        options={{ title: 'Donations' }}
       />
+      <Tab.Screen name="Requests" component={CollectionRequestsScreen} />
       <Tab.Screen name="Alerts" component={NotificationsScreen} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>

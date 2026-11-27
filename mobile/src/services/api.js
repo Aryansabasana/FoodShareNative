@@ -223,3 +223,23 @@ export async function cancelFoodRequest(token, requestId) {
     },
   });
 }
+
+export async function getReceivedRequests(token) {
+  return request('/requests/received', {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+}
+
+export async function updateRequestStatus(token, requestId, status) {
+  return request(`/requests/${requestId}/status`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ status }),
+  });
+}

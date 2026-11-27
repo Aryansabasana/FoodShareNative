@@ -107,15 +107,19 @@ export default function DonorDashboardScreen({ navigation }) {
           </View>
         </View>
 
-        <View style={styles.banner}>
+        <TouchableOpacity
+          style={styles.banner}
+          activeOpacity={0.9}
+          onPress={() => navigation.navigate('Requests')}
+        >
           <Text style={styles.bannerTitle}>
             Together, we can reduce food waste.
           </Text>
           <Text style={styles.bannerText}>
             You have {myStats.myActive} active listing(s) and{' '}
-            {myStats.pendingRequests} pending request(s).
+            {myStats.pendingRequests} pending request(s). Tap to review.
           </Text>
-        </View>
+        </TouchableOpacity>
 
         {error ? (
           <View style={styles.errorBox}>

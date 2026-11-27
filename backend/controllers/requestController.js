@@ -195,9 +195,188 @@ async function cancelRequest(req, res, next) {
   }
 }
 
+// GET /api/requests/received (Donor views incoming requests)
+async function getReceivedRequests(req, res, next) {
+  try {
+    await syncExpiredRequests({ donorId: req.user._id });
+
+    const requests = await Request.find({ donorId: req.user._id })
+      .populate(
+        'donationId',
+        'title category quantity quantityUnit servings image pickupAddress expiryTime status'
+      )
+      .populate(
+        'receiverId',
+        'name phone address role organizationName isVerified'
+      )
+      .sort({ createdAt: -1 });
+
+    return res.status(200).json({
+      success: true,
+      requests,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+// PUT /api/requests/:id/status (Donor accepts, rejects, or marks collected)
+async function updateRequestStatus(req, res, next) {
+  try {
+    const { status } = req.body;
+    const allowedTargets = ['Accepted', 'Rejected', 'Collected'];
+
+    if (!allowedTargets.includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Status must be Accepted, Rejected, or Collected.',
+      });
+    }
+
+    const foodRequest = await Request.findById(req.params.id);
+    if (!foodRequest) {
+      return res.status(404).json({
+        success: false,
+        message: 'Request not found.',
+      });
+    }
+
+    if (foodRequest.donorId.toString() !== req.user._id.toString()) {
+      return res.status(403).json({
+        success: false,
+        message: 'You can only manage requests for your own donations.',
+      });
+    }
+
+    const donation = await Donation.findById(foodRequest.donationId);
+    if (!donation) {
+      return res.status(404).json({
+        success: false,
+        message: 'Associated donation no longer exists.',
+      });
+    }
+
+    if (status === 'Accepted') {
+      if (foodRequest.status !== 'Pending') {
+        return res.status(400).json({
+          success: false,
+          message: 'Only pending requests can be accepted.',
+        });
+      }
+
+      // Atomic check-and-decrement prevents two requests from exceeding remaining quantity
+      const updatedDonation = await Donation.findOneAndUpdate(
+        {
+          _id: donation._id,
+          status: 'Available',
+          quantity: { $gte: foodRequest.requestedQuantity },
+          expiryTime: { $gt: new Date() },
+        },
+        {
+          $inc: { quantity: -foodRequest.requestedQuantity },
+        },
+        { new: true }
+      );
+
+      if (!updatedDonation) {
+        return res.status(400).json({
+          success: false,
+          message:
+            'Not enough remaining quantity or this donation has already expired.',
+        });
+      }
+
+      foodRequest.status = 'Accepted';
+      await foodRequest.save();
+
+      await Notification.create({
+        userId: foodRequest.receiverId,
+        title: 'Request Accepted!',
+        message: `Your request for ${foodRequest.requestedQuantity} ${donation.quantityUnit} of ${donation.title} was accepted.`,
+        type: 'request_accepted',
+      });
+
+      return res.status(200).json({
+        success: true,
+        message: 'Request accepted successfully.',
+        request: foodRequest,
+      });
+    }
+
+    if (status === 'Rejected') {
+      if (foodRequest.status !== 'Pending') {
+        return res.status(400).json({
+          success: false,
+          message: 'Only pending requests can be rejected.',
+        });
+      }
+
+      foodRequest.status = 'Rejected';
+      await foodRequest.save();
+
+      await Notification.create({
+        userId: foodRequest.receiverId,
+        title: 'Request Declined',
+        message: `Your request for ${donation.title} was declined by the donor.`,
+        type: 'request_rejected',
+      });
+
+      return res.status(200).json({
+        success: true,
+        message: 'Request rejected.',
+        request: foodRequest,
+      });
+    }
+
+    // status === 'Collected'
+    if (foodRequest.status !== 'Accepted') {
+      return res.status(400).json({
+        success: false,
+        message: 'Only accepted requests can be marked as collected.',
+      });
+    }
+
+    foodRequest.status = 'Collected';
+    await foodRequest.save();
+
+    // Mark donation Collected once remaining quantity is 0 and no accepted pickups remain
+    const otherAcceptedCount = await Request.countDocuments({
+      donationId: donation._id,
+      status: 'Accepted',
+    });
+
+    if (donation.quantity === 0 && otherAcceptedCount === 0) {
+      donation.status = 'Collected';
+      await donation.save();
+
+      await Request.updateMany(
+        { donationId: donation._id, status: 'Pending' },
+        { $set: { status: 'Rejected' } }
+      );
+    }
+
+    await Notification.create({
+      userId: foodRequest.receiverId,
+      title: 'Food Collection Completed',
+      message: `Thank you! Collection of ${donation.title} has been marked as collected.`,
+      type: 'donation_collected',
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Marked as collected!',
+      request: foodRequest,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
 module.exports = {
   createRequest,
   getMyRequests,
   cancelRequest,
+  getReceivedRequests,
+  updateRequestStatus,
   syncExpiredRequests,
 };

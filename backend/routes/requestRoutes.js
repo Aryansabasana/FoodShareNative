@@ -3,6 +3,8 @@ const {
   createRequest,
   getMyRequests,
   cancelRequest,
+  getReceivedRequests,
+  updateRequestStatus,
 } = require('../controllers/requestController');
 const { protect, authorizeRoles } = require('../middleware/authMiddleware');
 
@@ -14,6 +16,18 @@ router.get(
   protect,
   authorizeRoles('receiver', 'ngo'),
   getMyRequests
+);
+router.get(
+  '/received',
+  protect,
+  authorizeRoles('donor'),
+  getReceivedRequests
+);
+router.put(
+  '/:id/status',
+  protect,
+  authorizeRoles('donor'),
+  updateRequestStatus
 );
 router.delete(
   '/:id',
