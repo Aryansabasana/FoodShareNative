@@ -11,7 +11,12 @@ import LoginScreen from '../screens/auth/LoginScreen';
 import RoleSelectionScreen from '../screens/auth/RoleSelectionScreen';
 import SignupScreen from '../screens/auth/SignupScreen';
 import ForgotPasswordScreen from '../screens/auth/ForgotPasswordScreen';
-import HomeDashboardScreen from '../screens/common/HomeDashboardScreen';
+import DonorTabs from './DonorTabs';
+import ReceiverTabs from './ReceiverTabs';
+import NgoTabs from './NgoTabs';
+import NotificationsScreen from '../screens/common/NotificationsScreen';
+import SettingsScreen from '../screens/common/SettingsScreen';
+import AboutScreen from '../screens/common/AboutScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -26,11 +31,24 @@ export default function RootNavigator() {
     );
   }
 
+  const getRoleTabs = () => {
+    if (user.role === 'donor') {
+      return DonorTabs;
+    }
+    if (user.role === 'ngo') {
+      return NgoTabs;
+    }
+    return ReceiverTabs;
+  };
+
   return (
     <NavigationContainer>
       {user ? (
         <Stack.Navigator screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="HomeDashboard" component={HomeDashboardScreen} />
+          <Stack.Screen name="MainTabs" component={getRoleTabs()} />
+          <Stack.Screen name="Notifications" component={NotificationsScreen} />
+          <Stack.Screen name="Settings" component={SettingsScreen} />
+          <Stack.Screen name="About" component={AboutScreen} />
         </Stack.Navigator>
       ) : (
         <Stack.Navigator
