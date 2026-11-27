@@ -10,82 +10,62 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { AppButton } from '../../components';
-import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from '../../constants/theme';
-import { ONBOARDING_STORAGE_KEY } from './SplashScreen';
+import AppButton from '../../components/AppButton';
+import COLORS from '../../constants/colors';
 
 const SLIDES = [
   {
     id: '1',
     icon: 'restaurant-outline',
-    accentIcon: 'leaf-outline',
     title: 'Share Surplus Food',
     description:
-      'Restaurants, event organizers, and households can list fresh extra meals in minutes instead of discarding them.',
+      'Restaurants, events, and households can list extra edible food in minutes instead of wasting it.',
   },
   {
     id: '2',
     icon: 'time-outline',
-    accentIcon: 'shield-checkmark-outline',
     title: 'Safe & Timely Pickup',
     description:
-      'Every donation highlights preparation time, available quantity, and a clear collection deadline to keep food safe.',
+      'Each listing shows preparation time, quantity, and a collection deadline to keep food safe.',
   },
   {
     id: '3',
     icon: 'people-outline',
-    accentIcon: 'heart-outline',
-    title: 'Empower People & NGOs',
+    title: 'Support People & NGOs',
     description:
-      'Individuals and registered NGOs can find nearby meals, request pickups, and coordinate redistribution smoothly.',
+      'Individuals and NGOs can browse nearby donations, send requests, and track pickups easily.',
   },
 ];
 
 export default function OnboardingScreen({ navigation }) {
   const { width } = useWindowDimensions();
-  const flatListRef = useRef(null);
+  const listRef = useRef(null);
   const [currentIndex, setCurrentIndex] = useState(0);
 
-  const completeOnboarding = async () => {
+  const finishOnboarding = async () => {
     try {
-      await AsyncStorage.setItem(ONBOARDING_STORAGE_KEY, 'true');
+      await AsyncStorage.setItem('hasSeenOnboarding', 'true');
     } catch (error) {
-      // Continue navigation even if AsyncStorage write fails
+      // Ignore storage error and continue
     }
     navigation.replace('Welcome');
   };
 
   const handleNext = () => {
-    const nextIndex = currentIndex + 1;
-    if (nextIndex < SLIDES.length) {
-      flatListRef.current?.scrollToIndex({ index: nextIndex, animated: true });
+    if (currentIndex < SLIDES.length - 1) {
+      const nextIndex = currentIndex + 1;
+      listRef.current?.scrollToIndex({ index: nextIndex, animated: true });
       setCurrentIndex(nextIndex);
     } else {
-      completeOnboarding();
+      finishOnboarding();
     }
   };
 
   const handleScrollEnd = (event) => {
     const offsetX = event.nativeEvent.contentOffset.x;
-    const newIndex = Math.round(offsetX / width);
-    setCurrentIndex(newIndex);
+    const index = Math.round(offsetX / width);
+    setCurrentIndex(index);
   };
-
-  const renderSlide = ({ item }) => (
-    <View style={[styles.slide, { width }]}>
-      <View style={styles.illustrationOuter}>
-        <View style={styles.illustrationInner}>
-          <Ionicons name={item.icon} size={64} color={COLORS.primary} />
-        </View>
-        <View style={styles.accentBadge}>
-          <Ionicons name={item.accentIcon} size={22} color={COLORS.white} />
-        </View>
-      </View>
-
-      <Text style={styles.title}>{item.title}</Text>
-      <Text style={styles.description}>{item.description}</Text>
-    </View>
-  );
 
   const isLastSlide = currentIndex === SLIDES.length - 1;
 
@@ -98,37 +78,44 @@ export default function OnboardingScreen({ navigation }) {
         </View>
 
         {!isLastSlide ? (
-          <TouchableOpacity onPress={completeOnboarding} activeOpacity={0.7}>
+          <TouchableOpacity onPress={finishOnboarding}>
             <Text style={styles.skipText}>Skip</Text>
           </TouchableOpacity>
-        ) : (
-          <View style={styles.skipPlaceholder} />
-        )}
+        ) : null}
       </View>
 
       <FlatList
-        ref={flatListRef}
+        ref={listRef}
         data={SLIDES}
         keyExtractor={(item) => item.id}
-        renderItem={renderSlide}
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
         onMomentumScrollEnd={handleScrollEnd}
-        bounces={false}
+        renderItem={({ item }) => (
+          <View style={[styles.slide, { width }]}>
+            <View style={styles.iconOuter}>
+              <View style={styles.iconInner}>
+                <Ionicons name={item.icon} size={60} color={COLORS.primary} />
+              </View>
+            </View>
+            <Text style={styles.title}>{item.title}</Text>
+            <Text style={styles.description}>{item.description}</Text>
+          </View>
+        )}
       />
 
       <View style={styles.footer}>
         <View style={styles.dotsRow}>
-          {SLIDES.map((slide, index) => {
-            const isActive = index === currentIndex;
-            return (
-              <View
-                key={slide.id}
-                style={[styles.dot, isActive && styles.activeDot]}
-              />
-            );
-          })}
+          {SLIDES.map((slide, index) => (
+            <View
+              key={slide.id}
+              style={[
+                styles.dot,
+                index === currentIndex ? styles.activeDot : null,
+              ]}
+            />
+          ))}
         </View>
 
         <AppButton
@@ -148,11 +135,10 @@ const styles = StyleSheet.create({
   },
   topBar: {
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: SPACING.lg,
-    paddingTop: SPACING.sm,
-    paddingBottom: SPACING.md,
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 14,
   },
   brandRow: {
     flexDirection: 'row',
@@ -161,79 +147,63 @@ const styles = StyleSheet.create({
   },
   brandText: {
     fontSize: 17,
-    fontWeight: '700',
-    color: COLORS.primaryDark,
+    fontWeight: 'bold',
+    color: COLORS.darkGreen,
   },
   skipText: {
     fontSize: 15,
     fontWeight: '600',
-    color: COLORS.textSecondary,
-  },
-  skipPlaceholder: {
-    width: 36,
+    color: COLORS.secondaryText,
   },
   slide: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: SPACING.xl,
+    paddingHorizontal: 28,
   },
-  illustrationOuter: {
-    width: 180,
-    height: 180,
-    borderRadius: RADIUS.full,
-    backgroundColor: COLORS.primaryLight,
+  iconOuter: {
+    width: 170,
+    height: 170,
+    borderRadius: 85,
+    backgroundColor: COLORS.lightGreen,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: SPACING.xl,
+    marginBottom: 28,
   },
-  illustrationInner: {
-    width: 126,
-    height: 126,
-    borderRadius: RADIUS.full,
+  iconInner: {
+    width: 120,
+    height: 120,
+    borderRadius: 60,
     backgroundColor: COLORS.white,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  accentBadge: {
-    position: 'absolute',
-    bottom: 12,
-    right: 12,
-    width: 44,
-    height: 44,
-    borderRadius: RADIUS.full,
-    backgroundColor: COLORS.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 3,
-    borderColor: COLORS.background,
-  },
   title: {
-    ...TYPOGRAPHY.h1,
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: COLORS.text,
     textAlign: 'center',
-    marginBottom: SPACING.sm,
+    marginBottom: 10,
   },
   description: {
-    ...TYPOGRAPHY.body,
-    color: COLORS.textSecondary,
+    fontSize: 15,
+    color: COLORS.secondaryText,
     textAlign: 'center',
-    maxWidth: 320,
+    lineHeight: 22,
   },
   footer: {
-    paddingHorizontal: SPACING.lg,
-    paddingBottom: SPACING.lg,
-    gap: SPACING.lg,
+    padding: 20,
+    gap: 18,
   },
   dotsRow: {
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   },
   dot: {
     width: 8,
     height: 8,
-    borderRadius: RADIUS.full,
+    borderRadius: 4,
     backgroundColor: COLORS.border,
   },
   activeDot: {

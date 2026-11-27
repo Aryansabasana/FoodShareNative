@@ -7,7 +7,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from '../constants/theme';
+import COLORS from '../constants/colors';
 
 export default function AppInput({
   label,
@@ -32,17 +32,17 @@ export default function AppInput({
 
       <View
         style={[
-          styles.inputContainer,
-          multiline && styles.multilineContainer,
-          error && styles.inputError,
-          !editable && styles.inputDisabled,
+          styles.inputBox,
+          multiline && styles.multilineBox,
+          error ? styles.errorBorder : null,
+          !editable ? styles.disabledBox : null,
         ]}
       >
         {leftIcon ? (
           <Ionicons
             name={leftIcon}
             size={18}
-            color={error ? COLORS.error : COLORS.textSecondary}
+            color={error ? COLORS.error : COLORS.secondaryText}
             style={styles.leftIcon}
           />
         ) : null}
@@ -51,7 +51,7 @@ export default function AppInput({
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
-          placeholderTextColor={COLORS.textSecondary}
+          placeholderTextColor={COLORS.secondaryText}
           secureTextEntry={secureTextEntry ? hidePassword : false}
           multiline={multiline}
           keyboardType={keyboardType}
@@ -61,14 +61,11 @@ export default function AppInput({
         />
 
         {secureTextEntry ? (
-          <TouchableOpacity
-            onPress={() => setHidePassword((prev) => !prev)}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          >
+          <TouchableOpacity onPress={() => setHidePassword(!hidePassword)}>
             <Ionicons
               name={hidePassword ? 'eye-outline' : 'eye-off-outline'}
               size={20}
-              color={COLORS.textSecondary}
+              color={COLORS.secondaryText}
             />
           </TouchableOpacity>
         ) : null}
@@ -85,54 +82,55 @@ export default function AppInput({
 
 const styles = StyleSheet.create({
   wrapper: {
-    marginBottom: SPACING.md,
+    marginBottom: 14,
   },
   label: {
-    ...TYPOGRAPHY.label,
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.text,
     marginBottom: 6,
   },
-  inputContainer: {
+  inputBox: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.white,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: RADIUS.md,
+    borderRadius: 12,
     paddingHorizontal: 12,
     minHeight: 48,
   },
-  multilineContainer: {
+  multilineBox: {
     alignItems: 'flex-start',
     paddingVertical: 10,
-    minHeight: 96,
+    minHeight: 90,
   },
-  inputError: {
+  errorBorder: {
     borderColor: COLORS.error,
   },
-  inputDisabled: {
-    backgroundColor: COLORS.muted,
+  disabledBox: {
+    backgroundColor: COLORS.grayLight,
   },
   leftIcon: {
-    marginRight: SPACING.sm,
+    marginRight: 8,
   },
   input: {
     flex: 1,
     fontSize: 15,
     color: COLORS.text,
-    paddingVertical: 8,
   },
   multilineInput: {
     textAlignVertical: 'top',
-    minHeight: 74,
+    minHeight: 70,
   },
   errorText: {
-    color: COLORS.error,
     fontSize: 12,
+    color: COLORS.error,
     marginTop: 4,
   },
   helperText: {
-    color: COLORS.textSecondary,
     fontSize: 12,
+    color: COLORS.secondaryText,
     marginTop: 4,
   },
 });

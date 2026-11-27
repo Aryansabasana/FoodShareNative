@@ -7,33 +7,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, RADIUS, SPACING } from '../constants/theme';
-
-const VARIANT_STYLES = {
-  primary: {
-    container: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
-    text: { color: COLORS.white },
-    spinnerColor: COLORS.white,
-  },
-  secondary: {
-    container: {
-      backgroundColor: COLORS.primaryLight,
-      borderColor: COLORS.primaryLight,
-    },
-    text: { color: COLORS.primaryDark },
-    spinnerColor: COLORS.primaryDark,
-  },
-  outline: {
-    container: { backgroundColor: COLORS.white, borderColor: COLORS.primary },
-    text: { color: COLORS.primary },
-    spinnerColor: COLORS.primary,
-  },
-  danger: {
-    container: { backgroundColor: COLORS.error, borderColor: COLORS.error },
-    text: { color: COLORS.white },
-    spinnerColor: COLORS.white,
-  },
-};
+import COLORS from '../constants/colors';
 
 export default function AppButton({
   title,
@@ -44,34 +18,49 @@ export default function AppButton({
   disabled = false,
   style,
 }) {
-  const palette = VARIANT_STYLES[variant] || VARIANT_STYLES.primary;
-  const isDisabled = disabled || loading;
+  let backgroundColor = COLORS.primary;
+  let borderColor = COLORS.primary;
+  let textColor = COLORS.white;
+
+  if (variant === 'secondary') {
+    backgroundColor = COLORS.lightGreen;
+    borderColor = COLORS.lightGreen;
+    textColor = COLORS.darkGreen;
+  } else if (variant === 'outline') {
+    backgroundColor = COLORS.white;
+    borderColor = COLORS.primary;
+    textColor = COLORS.primary;
+  } else if (variant === 'danger') {
+    backgroundColor = COLORS.error;
+    borderColor = COLORS.error;
+    textColor = COLORS.white;
+  }
 
   return (
     <TouchableOpacity
       activeOpacity={0.8}
       onPress={onPress}
-      disabled={isDisabled}
+      disabled={disabled || loading}
       style={[
         styles.button,
-        palette.container,
-        isDisabled && styles.disabled,
+        { backgroundColor, borderColor },
+        (disabled || loading) && styles.disabled,
         style,
       ]}
     >
       {loading ? (
-        <ActivityIndicator size="small" color={palette.spinnerColor} />
+        <ActivityIndicator size="small" color={textColor} />
       ) : (
-        <View style={styles.content}>
+        <View style={styles.row}>
           {icon ? (
             <Ionicons
               name={icon}
               size={18}
-              color={palette.text.color}
+              color={textColor}
               style={styles.icon}
             />
           ) : null}
-          <Text style={[styles.text, palette.text]}>{title}</Text>
+          <Text style={[styles.text, { color: textColor }]}>{title}</Text>
         </View>
       )}
     </TouchableOpacity>
@@ -80,27 +69,25 @@ export default function AppButton({
 
 const styles = StyleSheet.create({
   button: {
-    minHeight: 48,
-    borderRadius: RADIUS.md,
+    height: 48,
+    borderRadius: 12,
     borderWidth: 1.5,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: 12,
+    paddingHorizontal: 16,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  content: {
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
   },
   icon: {
-    marginRight: SPACING.sm,
+    marginRight: 8,
   },
   text: {
     fontSize: 15,
     fontWeight: '600',
   },
   disabled: {
-    opacity: 0.55,
+    opacity: 0.6,
   },
 });

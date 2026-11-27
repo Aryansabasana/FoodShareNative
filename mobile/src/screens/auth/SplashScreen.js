@@ -1,89 +1,43 @@
-import React, { useEffect, useRef } from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect } from 'react';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, RADIUS, SPACING } from '../../constants/theme';
+import COLORS from '../../constants/colors';
 
-export const ONBOARDING_STORAGE_KEY = '@foodshare_has_seen_onboarding';
-
-export default function SplashScreen({ navigation, staticOnly = false }) {
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const scaleAnim = useRef(new Animated.Value(0.9)).current;
-
+export default function SplashScreen({ navigation }) {
   useEffect(() => {
-    Animated.parallel([
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 600,
-        useNativeDriver: true,
-      }),
-      Animated.spring(scaleAnim, {
-        toValue: 1,
-        friction: 6,
-        useNativeDriver: true,
-      }),
-    ]).start();
-
-    if (staticOnly || !navigation) {
-      return undefined;
-    }
-
-    let isMounted = true;
-    let navigationTimer;
-
-    const checkInitialRoute = async () => {
+    const timer = setTimeout(async () => {
       try {
-        const hasSeenOnboarding = await AsyncStorage.getItem(
-          ONBOARDING_STORAGE_KEY
-        );
-
-        navigationTimer = setTimeout(() => {
-          if (!isMounted) {
-            return;
-          }
-          if (hasSeenOnboarding === 'true') {
-            navigation.replace('Welcome');
-          } else {
-            navigation.replace('Onboarding');
-          }
-        }, 1600);
+        const seen = await AsyncStorage.getItem('hasSeenOnboarding');
+        if (seen === 'true') {
+          navigation.replace('Welcome');
+        } else {
+          navigation.replace('Onboarding');
+        }
       } catch (error) {
-        // Fall back to onboarding if reading local storage fails
-        navigationTimer = setTimeout(() => {
-          if (isMounted) {
-            navigation.replace('Onboarding');
-          }
-        }, 1600);
+        navigation.replace('Onboarding');
       }
-    };
+    }, 1500);
 
-    checkInitialRoute();
-
-    return () => {
-      isMounted = false;
-      if (navigationTimer) {
-        clearTimeout(navigationTimer);
-      }
-    };
-  }, [fadeAnim, scaleAnim, navigation, staticOnly]);
+    return () => clearTimeout(timer);
+  }, [navigation]);
 
   return (
     <View style={styles.container}>
-      <Animated.View
-        style={[
-          styles.logoContainer,
-          { opacity: fadeAnim, transform: [{ scale: scaleAnim }] },
-        ]}
-      >
-        <View style={styles.iconCircle}>
-          <Ionicons name="leaf" size={48} color={COLORS.primary} />
-        </View>
+      <View style={styles.iconCircle}>
+        <Ionicons name="leaf" size={48} color={COLORS.primary} />
+      </View>
 
-        <Text style={styles.appName}>FoodShare</Text>
-        <Text style={styles.tagline}>Together, we can reduce food waste.</Text>
-      </Animated.View>
+      <Text style={styles.appName}>FoodShare</Text>
+      <Text style={styles.tagline}>Together, we can reduce food waste.</Text>
 
-      <Text style={styles.footerText}>Smart Food Donation & Redistribution</Text>
+      <ActivityIndicator
+        size="small"
+        color={COLORS.white}
+        style={styles.loader}
+      />
+
+      <Text style={styles.footer}>Smart Food Donation & Redistribution</Text>
     </View>
   );
 }
@@ -94,37 +48,35 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: SPACING.lg,
-  },
-  logoContainer: {
-    alignItems: 'center',
+    padding: 24,
   },
   iconCircle: {
-    width: 100,
-    height: 100,
-    borderRadius: RADIUS.full,
+    width: 96,
+    height: 96,
+    borderRadius: 48,
     backgroundColor: COLORS.white,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: SPACING.md,
+    marginBottom: 16,
   },
   appName: {
-    fontSize: 34,
-    fontWeight: '700',
+    fontSize: 32,
+    fontWeight: 'bold',
     color: COLORS.white,
-    letterSpacing: 0.5,
   },
   tagline: {
     fontSize: 15,
-    color: COLORS.primaryLight,
-    marginTop: SPACING.sm,
+    color: COLORS.lightGreen,
+    marginTop: 6,
     textAlign: 'center',
   },
-  footerText: {
+  loader: {
+    marginTop: 24,
+  },
+  footer: {
     position: 'absolute',
-    bottom: SPACING.xl,
+    bottom: 32,
     fontSize: 13,
-    color: COLORS.primaryLight,
-    opacity: 0.9,
+    color: COLORS.lightGreen,
   },
 });

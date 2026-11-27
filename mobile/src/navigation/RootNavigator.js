@@ -1,6 +1,8 @@
 import React from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import COLORS from '../constants/colors';
 import { useAuth } from '../context/AuthContext';
 import SplashScreen from '../screens/auth/SplashScreen';
 import OnboardingScreen from '../screens/auth/OnboardingScreen';
@@ -14,10 +16,14 @@ import HomeDashboardScreen from '../screens/common/HomeDashboardScreen';
 const Stack = createNativeStackNavigator();
 
 export default function RootNavigator() {
-  const { user, isRestoringSession } = useAuth();
+  const { user, loading } = useAuth();
 
-  if (isRestoringSession) {
-    return <SplashScreen staticOnly />;
+  if (loading) {
+    return (
+      <View style={styles.loadingScreen}>
+        <ActivityIndicator size="large" color={COLORS.primary} />
+      </View>
+    );
   }
 
   return (
@@ -46,3 +52,12 @@ export default function RootNavigator() {
     </NavigationContainer>
   );
 }
+
+const styles = StyleSheet.create({
+  loadingScreen: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

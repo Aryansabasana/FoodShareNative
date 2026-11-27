@@ -1,26 +1,21 @@
 import React, { useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import {
-  AppButton,
-  AppCard,
-  AppInput,
-  ScreenContainer,
-  ScreenHeader,
-} from '../../components';
-import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from '../../constants/theme';
-import { isValidEmail } from '../../utils/validators';
+import AppButton from '../../components/AppButton';
+import AppInput from '../../components/AppInput';
+import COLORS from '../../constants/colors';
 
 export default function ForgotPasswordScreen({ navigation }) {
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
 
-  const handleResetRequest = () => {
+  const handleReset = () => {
     if (!email.trim()) {
       setError('Please enter your registered email address.');
       return;
     }
-    if (!isValidEmail(email)) {
+    if (!email.includes('@') || !email.includes('.')) {
       setError('Please enter a valid email address.');
       return;
     }
@@ -28,17 +23,22 @@ export default function ForgotPasswordScreen({ navigation }) {
     setError('');
     Alert.alert(
       'Reset Instructions',
-      `If an account exists for ${email.trim().toLowerCase()}, password reset instructions will be handled by your FoodShare administrator in this demo.`,
+      `If an account exists for ${email.trim().toLowerCase()}, contact your FoodShare administrator to reset your password in this college demo.`,
       [{ text: 'Back to Sign In', onPress: () => navigation.navigate('Login') }]
     );
   };
 
   return (
-    <ScreenContainer padded={false}>
-      <ScreenHeader
-        title="Forgot Password"
-        onBack={() => navigation.goBack()}
-      />
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity
+          onPress={() => navigation.goBack()}
+          style={styles.backButton}
+        >
+          <Ionicons name="arrow-back" size={22} color={COLORS.text} />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Forgot Password</Text>
+      </View>
 
       <View style={styles.content}>
         <View style={styles.iconCircle}>
@@ -50,7 +50,7 @@ export default function ForgotPasswordScreen({ navigation }) {
           Enter the email address associated with your FoodShare account.
         </Text>
 
-        <AppCard style={styles.card}>
+        <View style={styles.card}>
           <AppInput
             label="Registered Email"
             placeholder="you@example.com"
@@ -60,9 +60,7 @@ export default function ForgotPasswordScreen({ navigation }) {
             value={email}
             onChangeText={(text) => {
               setEmail(text);
-              if (error) {
-                setError('');
-              }
+              if (error) setError('');
             }}
             error={error}
           />
@@ -70,9 +68,9 @@ export default function ForgotPasswordScreen({ navigation }) {
           <AppButton
             title="Send Reset Instructions"
             icon="send-outline"
-            onPress={handleResetRequest}
+            onPress={handleReset}
           />
-        </AppCard>
+        </View>
 
         <AppButton
           title="Back to Sign In"
@@ -80,37 +78,70 @@ export default function ForgotPasswordScreen({ navigation }) {
           onPress={() => navigation.navigate('Login')}
         />
       </View>
-    </ScreenContainer>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 16,
+    gap: 12,
+  },
+  backButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: COLORS.text,
+  },
   content: {
     flex: 1,
-    padding: SPACING.md,
+    padding: 16,
     justifyContent: 'center',
   },
   iconCircle: {
     width: 64,
     height: 64,
-    borderRadius: RADIUS.full,
-    backgroundColor: COLORS.primaryLight,
+    borderRadius: 32,
+    backgroundColor: COLORS.lightGreen,
     alignItems: 'center',
     justifyContent: 'center',
     alignSelf: 'center',
-    marginBottom: SPACING.md,
+    marginBottom: 14,
   },
   title: {
-    ...TYPOGRAPHY.h2,
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: COLORS.text,
     textAlign: 'center',
-    marginBottom: SPACING.xs,
+    marginBottom: 6,
   },
   subtitle: {
-    ...TYPOGRAPHY.caption,
+    fontSize: 13,
+    color: COLORS.secondaryText,
     textAlign: 'center',
-    marginBottom: SPACING.lg,
+    marginBottom: 20,
   },
   card: {
-    marginBottom: SPACING.md,
+    backgroundColor: COLORS.white,
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    marginBottom: 14,
   },
 });

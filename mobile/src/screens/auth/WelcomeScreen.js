@@ -1,12 +1,18 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { AppButton, AppCard, ScreenContainer } from '../../components';
-import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from '../../constants/theme';
-import { ONBOARDING_STORAGE_KEY } from './SplashScreen';
+import AppButton from '../../components/AppButton';
+import COLORS from '../../constants/colors';
 
-const ROLE_HIGHLIGHTS = [
+const ROLES = [
   {
     id: 'donor',
     icon: 'gift-outline',
@@ -30,126 +36,145 @@ const ROLE_HIGHLIGHTS = [
 export default function WelcomeScreen({ navigation }) {
   const handleReplayOnboarding = async () => {
     try {
-      await AsyncStorage.removeItem(ONBOARDING_STORAGE_KEY);
+      await AsyncStorage.removeItem('hasSeenOnboarding');
     } catch (error) {
-      // Navigate to onboarding even if storage reset fails
+      // Ignore error
     }
     navigation.replace('Onboarding');
   };
 
   return (
-    <ScreenContainer scrollable>
-      <View style={styles.hero}>
-        <View style={styles.logoBadge}>
-          <Ionicons name="leaf" size={34} color={COLORS.white} />
+    <SafeAreaView style={styles.container}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.hero}>
+          <View style={styles.logoCircle}>
+            <Ionicons name="leaf" size={32} color={COLORS.white} />
+          </View>
+          <Text style={styles.title}>Welcome to FoodShare</Text>
+          <Text style={styles.subtitle}>
+            Together, we can reduce food waste and bring nutritious meals to
+            people who need them.
+          </Text>
         </View>
-        <Text style={styles.title}>Welcome to FoodShare</Text>
-        <Text style={styles.subtitle}>
-          Together, we can reduce food waste and bring nutritious meals to
-          people who need them.
-        </Text>
-      </View>
 
-      <View style={styles.cardList}>
-        {ROLE_HIGHLIGHTS.map((item) => (
-          <AppCard key={item.id} style={styles.roleCard}>
-            <View style={styles.roleIcon}>
-              <Ionicons name={item.icon} size={22} color={COLORS.primary} />
+        <View style={styles.cardList}>
+          {ROLES.map((item) => (
+            <View key={item.id} style={styles.roleCard}>
+              <View style={styles.roleIcon}>
+                <Ionicons name={item.icon} size={22} color={COLORS.primary} />
+              </View>
+              <View style={styles.roleInfo}>
+                <Text style={styles.roleTitle}>{item.title}</Text>
+                <Text style={styles.roleDesc}>{item.description}</Text>
+              </View>
             </View>
-            <View style={styles.roleTextBlock}>
-              <Text style={styles.roleTitle}>{item.title}</Text>
-              <Text style={styles.roleDescription}>{item.description}</Text>
-            </View>
-          </AppCard>
-        ))}
-      </View>
+          ))}
+        </View>
 
-      <View style={styles.actions}>
-        <AppButton
-          title="Sign In"
-          icon="log-in-outline"
-          onPress={() => navigation.navigate('Login')}
-        />
-        <AppButton
-          title="Create Account"
-          icon="person-add-outline"
-          variant="outline"
-          onPress={() => navigation.navigate('RoleSelection')}
-        />
+        <View style={styles.actions}>
+          <AppButton
+            title="Sign In"
+            icon="log-in-outline"
+            onPress={() => navigation.navigate('Login')}
+          />
+          <AppButton
+            title="Create Account"
+            icon="person-add-outline"
+            variant="outline"
+            onPress={() => navigation.navigate('RoleSelection')}
+          />
 
-        <TouchableOpacity
-          onPress={handleReplayOnboarding}
-          style={styles.replayButton}
-          activeOpacity={0.7}
-        >
-          <Text style={styles.replayText}>Replay Onboarding Slides</Text>
-        </TouchableOpacity>
-      </View>
-    </ScreenContainer>
+          <TouchableOpacity
+            onPress={handleReplayOnboarding}
+            style={styles.replayButton}
+          >
+            <Text style={styles.replayText}>Replay Onboarding Slides</Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+  },
+  content: {
+    padding: 20,
+  },
   hero: {
     alignItems: 'center',
-    paddingVertical: SPACING.lg,
+    paddingVertical: 20,
   },
-  logoBadge: {
+  logoCircle: {
     width: 68,
     height: 68,
-    borderRadius: RADIUS.full,
+    borderRadius: 34,
     backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: SPACING.md,
+    marginBottom: 14,
   },
   title: {
-    ...TYPOGRAPHY.h1,
+    fontSize: 26,
+    fontWeight: 'bold',
+    color: COLORS.text,
     textAlign: 'center',
-    marginBottom: SPACING.xs,
+    marginBottom: 6,
   },
   subtitle: {
-    ...TYPOGRAPHY.body,
-    color: COLORS.textSecondary,
+    fontSize: 15,
+    color: COLORS.secondaryText,
     textAlign: 'center',
+    lineHeight: 22,
   },
   cardList: {
-    gap: SPACING.sm,
-    marginBottom: SPACING.lg,
+    gap: 10,
+    marginBottom: 24,
   },
   roleCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SPACING.md,
+    gap: 14,
+    backgroundColor: COLORS.white,
+    padding: 16,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: COLORS.border,
   },
   roleIcon: {
     width: 44,
     height: 44,
-    borderRadius: RADIUS.md,
-    backgroundColor: COLORS.primaryLight,
+    borderRadius: 12,
+    backgroundColor: COLORS.lightGreen,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  roleTextBlock: {
+  roleInfo: {
     flex: 1,
   },
   roleTitle: {
-    ...TYPOGRAPHY.h3,
+    fontSize: 16,
+    fontWeight: '600',
+    color: COLORS.text,
   },
-  roleDescription: {
-    ...TYPOGRAPHY.caption,
+  roleDesc: {
+    fontSize: 13,
+    color: COLORS.secondaryText,
     marginTop: 2,
   },
   actions: {
-    gap: SPACING.sm,
+    gap: 10,
   },
   replayButton: {
     alignItems: 'center',
-    paddingVertical: SPACING.sm,
+    paddingVertical: 8,
   },
   replayText: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.textSecondary,
+    color: COLORS.secondaryText,
   },
 });

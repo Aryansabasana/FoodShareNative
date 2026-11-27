@@ -7,17 +7,12 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import {
-  AppButton,
-  AppCard,
-  AppInput,
-  ScreenContainer,
-  ScreenHeader,
-} from '../../components';
+import AppButton from '../../components/AppButton';
+import AppInput from '../../components/AppInput';
+import COLORS from '../../constants/colors';
 import { useAuth } from '../../context/AuthContext';
-import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from '../../constants/theme';
-import { validateLoginForm } from '../../utils/validators';
 
 export default function LoginScreen({ navigation }) {
   const { login } = useAuth();
@@ -27,23 +22,30 @@ export default function LoginScreen({ navigation }) {
   const [apiError, setApiError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const clearFieldError = (field) => {
-    if (errors[field]) {
-      setErrors((prev) => ({ ...prev, [field]: '' }));
+  const validateForm = () => {
+    const newErrors = {};
+
+    if (!email.trim()) {
+      newErrors.email = 'Email address is required.';
+    } else if (!email.includes('@') || !email.includes('.')) {
+      newErrors.email = 'Please enter a valid email address.';
     }
-    if (apiError) {
-      setApiError('');
+
+    if (!password) {
+      newErrors.password = 'Password is required.';
+    } else if (password.length < 6) {
+      newErrors.password = 'Password must be at least 6 characters.';
     }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
   };
 
   const handleLogin = async () => {
-    const validationErrors = validateLoginForm({ email, password });
-    if (Object.keys(validationErrors).length > 0) {
-      setErrors(validationErrors);
+    if (!validateForm()) {
       return;
     }
 
-    setErrors({});
     setApiError('');
     setLoading(true);
 
@@ -57,8 +59,16 @@ export default function LoginScreen({ navigation }) {
   };
 
   return (
-    <ScreenContainer padded={false}>
-      <ScreenHeader title="Sign In" onBack={() => navigation.goBack()} />
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity
+          onPress={() => navigation.goBack()}
+          style={styles.backButton}
+        >
+          <Ionicons name="arrow-back" size={22} color={COLORS.text} />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Sign In</Text>
+      </View>
 
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -77,15 +87,15 @@ export default function LoginScreen({ navigation }) {
             </View>
           </View>
 
-          <AppCard style={styles.formCard}>
+          <View style={styles.card}>
             {apiError ? (
-              <View style={styles.apiErrorBox}>
+              <View style={styles.errorBanner}>
                 <Ionicons
                   name="alert-circle-outline"
                   size={18}
                   color={COLORS.error}
                 />
-                <Text style={styles.apiErrorText}>{apiError}</Text>
+                <Text style={styles.errorBannerText}>{apiError}</Text>
               </View>
             ) : null}
 
@@ -98,7 +108,8 @@ export default function LoginScreen({ navigation }) {
               value={email}
               onChangeText={(text) => {
                 setEmail(text);
-                clearFieldError('email');
+                if (errors.email) setErrors({ ...errors, email: '' });
+                if (apiError) setApiError('');
               }}
               error={errors.email}
             />
@@ -112,7 +123,8 @@ export default function LoginScreen({ navigation }) {
               value={password}
               onChangeText={(text) => {
                 setPassword(text);
-                clearFieldError('password');
+                if (errors.password) setErrors({ ...errors, password: '' });
+                if (apiError) setApiError('');
               }}
               error={errors.password}
             />
@@ -120,7 +132,6 @@ export default function LoginScreen({ navigation }) {
             <TouchableOpacity
               style={styles.forgotLink}
               onPress={() => navigation.navigate('ForgotPassword')}
-              activeOpacity={0.7}
             >
               <Text style={styles.forgotText}>Forgot Password?</Text>
             </TouchableOpacity>
@@ -131,42 +142,66 @@ export default function LoginScreen({ navigation }) {
               loading={loading}
               onPress={handleLogin}
             />
-          </AppCard>
+          </View>
 
           <View style={styles.bottomRow}>
             <Text style={styles.bottomText}>Don&apos;t have an account? </Text>
             <TouchableOpacity
               onPress={() => navigation.navigate('RoleSelection')}
-              activeOpacity={0.7}
             >
               <Text style={styles.bottomLink}>Sign Up</Text>
             </TouchableOpacity>
           </View>
         </View>
       </KeyboardAvoidingView>
-    </ScreenContainer>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+  },
   flex: {
     flex: 1,
   },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 16,
+    gap: 12,
+  },
+  backButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: COLORS.text,
+  },
   content: {
     flex: 1,
-    padding: SPACING.md,
+    padding: 16,
     justifyContent: 'center',
   },
   heroRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SPACING.md,
-    marginBottom: SPACING.lg,
+    gap: 14,
+    marginBottom: 22,
   },
   logoCircle: {
-    width: 56,
-    height: 56,
-    borderRadius: RADIUS.full,
+    width: 54,
+    height: 54,
+    borderRadius: 27,
     backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
@@ -175,32 +210,40 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   title: {
-    ...TYPOGRAPHY.h1,
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: COLORS.text,
   },
   subtitle: {
-    ...TYPOGRAPHY.caption,
+    fontSize: 13,
+    color: COLORS.secondaryText,
     marginTop: 2,
   },
-  formCard: {
-    marginBottom: SPACING.lg,
+  card: {
+    backgroundColor: COLORS.white,
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    marginBottom: 20,
   },
-  apiErrorBox: {
+  errorBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SPACING.sm,
+    gap: 8,
     backgroundColor: COLORS.errorLight,
-    borderRadius: RADIUS.sm,
+    borderRadius: 8,
     padding: 10,
-    marginBottom: SPACING.md,
+    marginBottom: 14,
   },
-  apiErrorText: {
+  errorBannerText: {
     flex: 1,
     fontSize: 13,
     color: COLORS.error,
   },
   forgotLink: {
     alignSelf: 'flex-end',
-    marginBottom: SPACING.md,
+    marginBottom: 14,
     marginTop: -4,
   },
   forgotText: {
@@ -211,15 +254,14 @@ const styles = StyleSheet.create({
   bottomRow: {
     flexDirection: 'row',
     justifyContent: 'center',
-    alignItems: 'center',
   },
   bottomText: {
-    ...TYPOGRAPHY.body,
-    color: COLORS.textSecondary,
+    fontSize: 15,
+    color: COLORS.secondaryText,
   },
   bottomLink: {
-    ...TYPOGRAPHY.body,
-    fontWeight: '700',
+    fontSize: 15,
+    fontWeight: 'bold',
     color: COLORS.primary,
   },
 });

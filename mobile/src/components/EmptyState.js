@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from '../constants/theme';
+import COLORS from '../constants/colors';
 import AppButton from './AppButton';
 
 export default function EmptyState({
@@ -14,7 +14,7 @@ export default function EmptyState({
   return (
     <View style={styles.container}>
       <View style={styles.iconCircle}>
-        <Ionicons name={icon} size={32} color={COLORS.primary} />
+        <Ionicons name={icon} size={30} color={COLORS.primary} />
       </View>
       <Text style={styles.title}>{title}</Text>
       <Text style={styles.message}>{message}</Text>
@@ -35,30 +35,32 @@ const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: SPACING.xl,
-    paddingHorizontal: SPACING.lg,
+    paddingVertical: 32,
+    paddingHorizontal: 24,
   },
   iconCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: RADIUS.full,
-    backgroundColor: COLORS.primaryLight,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: COLORS.lightGreen,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: SPACING.md,
+    marginBottom: 12,
   },
   title: {
-    ...TYPOGRAPHY.h3,
+    fontSize: 16,
+    fontWeight: '600',
+    color: COLORS.text,
+    marginBottom: 4,
     textAlign: 'center',
-    marginBottom: SPACING.xs,
   },
   message: {
-    ...TYPOGRAPHY.caption,
+    fontSize: 13,
+    color: COLORS.secondaryText,
     textAlign: 'center',
-    maxWidth: 260,
   },
   button: {
-    marginTop: SPACING.md,
+    marginTop: 16,
     minWidth: 160,
   },
 });

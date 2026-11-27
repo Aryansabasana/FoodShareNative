@@ -8,29 +8,17 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import {
-  AppButton,
-  AppCard,
-  AppInput,
-  ScreenContainer,
-  ScreenHeader,
-} from '../../components';
-import { USER_ROLES } from '../../constants/appConstants';
+import AppButton from '../../components/AppButton';
+import AppInput from '../../components/AppInput';
+import COLORS from '../../constants/colors';
 import { useAuth } from '../../context/AuthContext';
-import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from '../../constants/theme';
-import { validateSignupForm } from '../../utils/validators';
-
-const ROLE_LABELS = {
-  [USER_ROLES.DONOR]: 'Donor Account',
-  [USER_ROLES.RECEIVER]: 'Receiver Account',
-  [USER_ROLES.NGO]: 'NGO Account',
-};
 
 export default function SignupScreen({ navigation, route }) {
   const { register } = useAuth();
-  const role = route?.params?.role || USER_ROLES.DONOR;
-  const isNgo = role === USER_ROLES.NGO;
+  const role = route?.params?.role || 'donor';
+  const isNgo = role === 'ngo';
 
   const [organizationName, setOrganizationName] = useState('');
   const [name, setName] = useState('');
@@ -43,33 +31,74 @@ export default function SignupScreen({ navigation, route }) {
   const [apiError, setApiError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const clearFieldError = (field) => {
+  let roleTitle = 'Donor Account';
+  if (role === 'receiver') {
+    roleTitle = 'Receiver Account';
+  } else if (role === 'ngo') {
+    roleTitle = 'NGO Account';
+  }
+
+  const clearError = (field) => {
     if (errors[field]) {
-      setErrors((prev) => ({ ...prev, [field]: '' }));
+      setErrors({ ...errors, [field]: '' });
     }
     if (apiError) {
       setApiError('');
     }
   };
 
-  const handleSignup = async () => {
-    const validationErrors = validateSignupForm({
-      role,
-      name,
-      email,
-      phone,
-      address,
-      organizationName,
-      password,
-      confirmPassword,
-    });
+  const validateForm = () => {
+    const newErrors = {};
 
-    if (Object.keys(validationErrors).length > 0) {
-      setErrors(validationErrors);
+    if (isNgo && !organizationName.trim()) {
+      newErrors.organizationName =
+        'Organization name is required for NGO accounts.';
+    }
+
+    if (!name.trim()) {
+      newErrors.name = isNgo
+        ? 'Contact person name is required.'
+        : 'Full name is required.';
+    }
+
+    if (!email.trim()) {
+      newErrors.email = 'Email address is required.';
+    } else if (!email.includes('@') || !email.includes('.')) {
+      newErrors.email = 'Please enter a valid email address.';
+    }
+
+    const phoneDigits = phone.replace(/\D/g, '');
+    if (!phone.trim()) {
+      newErrors.phone = 'Phone number is required.';
+    } else if (phoneDigits.length < 10 || phoneDigits.length > 15) {
+      newErrors.phone = 'Enter a valid 10 to 15 digit phone number.';
+    }
+
+    if (!address.trim()) {
+      newErrors.address = 'Address is required.';
+    }
+
+    if (!password) {
+      newErrors.password = 'Password is required.';
+    } else if (password.length < 6) {
+      newErrors.password = 'Password must be at least 6 characters.';
+    }
+
+    if (!confirmPassword) {
+      newErrors.confirmPassword = 'Please confirm your password.';
+    } else if (password !== confirmPassword) {
+      newErrors.confirmPassword = 'Passwords do not match.';
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleSignup = async () => {
+    if (!validateForm()) {
       return;
     }
 
-    setErrors({});
     setApiError('');
     setLoading(true);
 
@@ -91,12 +120,19 @@ export default function SignupScreen({ navigation, route }) {
   };
 
   return (
-    <ScreenContainer padded={false}>
-      <ScreenHeader
-        title="Create Account"
-        subtitle="Join the FoodShare community"
-        onBack={() => navigation.goBack()}
-      />
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity
+          onPress={() => navigation.goBack()}
+          style={styles.backButton}
+        >
+          <Ionicons name="arrow-back" size={22} color={COLORS.text} />
+        </TouchableOpacity>
+        <View>
+          <Text style={styles.headerTitle}>Create Account</Text>
+          <Text style={styles.headerSubtitle}>Join the FoodShare community</Text>
+        </View>
+      </View>
 
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -108,33 +144,30 @@ export default function SignupScreen({ navigation, route }) {
           contentContainerStyle={styles.scrollContent}
         >
           <View style={styles.roleBanner}>
-            <View style={styles.roleBadgeLeft}>
+            <View style={styles.roleLeft}>
               <Ionicons
                 name={isNgo ? 'business-outline' : 'person-outline'}
                 size={18}
-                color={COLORS.primaryDark}
+                color={COLORS.darkGreen}
               />
-              <Text style={styles.roleBadgeText}>
-                {ROLE_LABELS[role] || 'Donor Account'}
-              </Text>
+              <Text style={styles.roleText}>{roleTitle}</Text>
             </View>
             <TouchableOpacity
               onPress={() => navigation.navigate('RoleSelection')}
-              activeOpacity={0.7}
             >
-              <Text style={styles.changeRoleText}>Change</Text>
+              <Text style={styles.changeText}>Change</Text>
             </TouchableOpacity>
           </View>
 
-          <AppCard>
+          <View style={styles.card}>
             {apiError ? (
-              <View style={styles.apiErrorBox}>
+              <View style={styles.errorBanner}>
                 <Ionicons
                   name="alert-circle-outline"
                   size={18}
                   color={COLORS.error}
                 />
-                <Text style={styles.apiErrorText}>{apiError}</Text>
+                <Text style={styles.errorBannerText}>{apiError}</Text>
               </View>
             ) : null}
 
@@ -146,7 +179,7 @@ export default function SignupScreen({ navigation, route }) {
                 value={organizationName}
                 onChangeText={(text) => {
                   setOrganizationName(text);
-                  clearFieldError('organizationName');
+                  clearError('organizationName');
                 }}
                 error={errors.organizationName}
                 helperText="NGO accounts include a verification status badge for donors."
@@ -160,7 +193,7 @@ export default function SignupScreen({ navigation, route }) {
               value={name}
               onChangeText={(text) => {
                 setName(text);
-                clearFieldError('name');
+                clearError('name');
               }}
               error={errors.name}
             />
@@ -174,7 +207,7 @@ export default function SignupScreen({ navigation, route }) {
               value={email}
               onChangeText={(text) => {
                 setEmail(text);
-                clearFieldError('email');
+                clearError('email');
               }}
               error={errors.email}
             />
@@ -187,7 +220,7 @@ export default function SignupScreen({ navigation, route }) {
               value={phone}
               onChangeText={(text) => {
                 setPhone(text);
-                clearFieldError('phone');
+                clearError('phone');
               }}
               error={errors.phone}
             />
@@ -199,7 +232,7 @@ export default function SignupScreen({ navigation, route }) {
               value={address}
               onChangeText={(text) => {
                 setAddress(text);
-                clearFieldError('address');
+                clearError('address');
               }}
               error={errors.address}
             />
@@ -213,7 +246,7 @@ export default function SignupScreen({ navigation, route }) {
               value={password}
               onChangeText={(text) => {
                 setPassword(text);
-                clearFieldError('password');
+                clearError('password');
               }}
               error={errors.password}
             />
@@ -227,7 +260,7 @@ export default function SignupScreen({ navigation, route }) {
               value={confirmPassword}
               onChangeText={(text) => {
                 setConfirmPassword(text);
-                clearFieldError('confirmPassword');
+                clearError('confirmPassword');
               }}
               error={errors.confirmPassword}
             />
@@ -238,66 +271,99 @@ export default function SignupScreen({ navigation, route }) {
               loading={loading}
               onPress={handleSignup}
             />
-          </AppCard>
+          </View>
 
           <View style={styles.bottomRow}>
             <Text style={styles.bottomText}>Already registered? </Text>
-            <TouchableOpacity
-              onPress={() => navigation.navigate('Login')}
-              activeOpacity={0.7}
-            >
+            <TouchableOpacity onPress={() => navigation.navigate('Login')}>
               <Text style={styles.bottomLink}>Sign In</Text>
             </TouchableOpacity>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-    </ScreenContainer>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+  },
   flex: {
     flex: 1,
   },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 16,
+    gap: 12,
+  },
+  backButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: COLORS.text,
+  },
+  headerSubtitle: {
+    fontSize: 13,
+    color: COLORS.secondaryText,
+  },
   scrollContent: {
-    padding: SPACING.md,
-    paddingBottom: SPACING.xl,
+    padding: 16,
+    paddingBottom: 32,
   },
   roleBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: COLORS.primaryLight,
-    borderRadius: RADIUS.md,
-    paddingHorizontal: SPACING.md,
+    backgroundColor: COLORS.lightGreen,
+    borderRadius: 12,
+    paddingHorizontal: 14,
     paddingVertical: 12,
-    marginBottom: SPACING.md,
+    marginBottom: 14,
   },
-  roleBadgeLeft: {
+  roleLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SPACING.sm,
+    gap: 8,
   },
-  roleBadgeText: {
+  roleText: {
     fontSize: 14,
-    fontWeight: '700',
-    color: COLORS.primaryDark,
+    fontWeight: 'bold',
+    color: COLORS.darkGreen,
   },
-  changeRoleText: {
+  changeText: {
     fontSize: 14,
     fontWeight: '600',
     color: COLORS.primary,
   },
-  apiErrorBox: {
+  card: {
+    backgroundColor: COLORS.white,
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  errorBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SPACING.sm,
+    gap: 8,
     backgroundColor: COLORS.errorLight,
-    borderRadius: RADIUS.sm,
+    borderRadius: 8,
     padding: 10,
-    marginBottom: SPACING.md,
+    marginBottom: 14,
   },
-  apiErrorText: {
+  errorBannerText: {
     flex: 1,
     fontSize: 13,
     color: COLORS.error,
@@ -305,16 +371,15 @@ const styles = StyleSheet.create({
   bottomRow: {
     flexDirection: 'row',
     justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: SPACING.lg,
+    marginTop: 20,
   },
   bottomText: {
-    ...TYPOGRAPHY.body,
-    color: COLORS.textSecondary,
+    fontSize: 15,
+    color: COLORS.secondaryText,
   },
   bottomLink: {
-    ...TYPOGRAPHY.body,
-    fontWeight: '700',
+    fontSize: 15,
+    fontWeight: 'bold',
     color: COLORS.primary,
   },
 });
