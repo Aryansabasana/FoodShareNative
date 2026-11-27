@@ -6,7 +6,7 @@ import { COLORS, RADIUS, SPACING } from '../../constants/theme';
 
 export const ONBOARDING_STORAGE_KEY = '@foodshare_has_seen_onboarding';
 
-export default function SplashScreen({ navigation }) {
+export default function SplashScreen({ navigation, staticOnly = false }) {
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(0.9)).current;
 
@@ -23,6 +23,10 @@ export default function SplashScreen({ navigation }) {
         useNativeDriver: true,
       }),
     ]).start();
+
+    if (staticOnly || !navigation) {
+      return undefined;
+    }
 
     let isMounted = true;
     let navigationTimer;
@@ -61,7 +65,7 @@ export default function SplashScreen({ navigation }) {
         clearTimeout(navigationTimer);
       }
     };
-  }, [fadeAnim, scaleAnim, navigation]);
+  }, [fadeAnim, scaleAnim, navigation, staticOnly]);
 
   return (
     <View style={styles.container}>

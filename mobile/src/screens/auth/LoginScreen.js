@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   StyleSheet,
@@ -16,22 +15,28 @@ import {
   ScreenContainer,
   ScreenHeader,
 } from '../../components';
+import { useAuth } from '../../context/AuthContext';
 import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from '../../constants/theme';
 import { validateLoginForm } from '../../utils/validators';
 
 export default function LoginScreen({ navigation }) {
+  const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState({});
+  const [apiError, setApiError] = useState('');
   const [loading, setLoading] = useState(false);
 
   const clearFieldError = (field) => {
     if (errors[field]) {
       setErrors((prev) => ({ ...prev, [field]: '' }));
     }
+    if (apiError) {
+      setApiError('');
+    }
   };
 
-  const handleLogin = () => {
+  const handleLogin = async () => {
     const validationErrors = validateLoginForm({ email, password });
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
@@ -39,16 +44,16 @@ export default function LoginScreen({ navigation }) {
     }
 
     setErrors({});
+    setApiError('');
     setLoading(true);
 
-    // Backend login API will be connected in Phase 7
-    setTimeout(() => {
+    try {
+      await login(email, password);
+    } catch (error) {
+      setApiError(error.message || 'Unable to sign in. Please try again.');
+    } finally {
       setLoading(false);
-      Alert.alert(
-        'Login Form Ready',
-        `Validated credentials for ${email.trim().toLowerCase()}.\n\nBackend login API will connect here in Phase 7.`
-      );
-    }, 400);
+    }
   };
 
   return (
@@ -73,6 +78,17 @@ export default function LoginScreen({ navigation }) {
           </View>
 
           <AppCard style={styles.formCard}>
+            {apiError ? (
+              <View style={styles.apiErrorBox}>
+                <Ionicons
+                  name="alert-circle-outline"
+                  size={18}
+                  color={COLORS.error}
+                />
+                <Text style={styles.apiErrorText}>{apiError}</Text>
+              </View>
+            ) : null}
+
             <AppInput
               label="Email Address"
               placeholder="you@example.com"
@@ -167,6 +183,20 @@ const styles = StyleSheet.create({
   },
   formCard: {
     marginBottom: SPACING.lg,
+  },
+  apiErrorBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    backgroundColor: COLORS.errorLight,
+    borderRadius: RADIUS.sm,
+    padding: 10,
+    marginBottom: SPACING.md,
+  },
+  apiErrorText: {
+    flex: 1,
+    fontSize: 13,
+    color: COLORS.error,
   },
   forgotLink: {
     alignSelf: 'flex-end',

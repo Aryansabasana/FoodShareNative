@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -18,6 +17,7 @@ import {
   ScreenHeader,
 } from '../../components';
 import { USER_ROLES } from '../../constants/appConstants';
+import { useAuth } from '../../context/AuthContext';
 import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from '../../constants/theme';
 import { validateSignupForm } from '../../utils/validators';
 
@@ -28,6 +28,7 @@ const ROLE_LABELS = {
 };
 
 export default function SignupScreen({ navigation, route }) {
+  const { register } = useAuth();
   const role = route?.params?.role || USER_ROLES.DONOR;
   const isNgo = role === USER_ROLES.NGO;
 
@@ -39,15 +40,19 @@ export default function SignupScreen({ navigation, route }) {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [errors, setErrors] = useState({});
+  const [apiError, setApiError] = useState('');
   const [loading, setLoading] = useState(false);
 
   const clearFieldError = (field) => {
     if (errors[field]) {
       setErrors((prev) => ({ ...prev, [field]: '' }));
     }
+    if (apiError) {
+      setApiError('');
+    }
   };
 
-  const handleSignup = () => {
+  const handleSignup = async () => {
     const validationErrors = validateSignupForm({
       role,
       name,
@@ -65,16 +70,24 @@ export default function SignupScreen({ navigation, route }) {
     }
 
     setErrors({});
+    setApiError('');
     setLoading(true);
 
-    // Backend registration API will be connected in Phase 7
-    setTimeout(() => {
+    try {
+      await register({
+        role,
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
+        phone: phone.trim(),
+        address: address.trim(),
+        organizationName: isNgo ? organizationName.trim() : '',
+        password,
+      });
+    } catch (error) {
+      setApiError(error.message || 'Registration failed. Please try again.');
+    } finally {
       setLoading(false);
-      Alert.alert(
-        'Registration Form Ready',
-        `Validated ${role.toUpperCase()} account for ${name.trim()}.\n\nBackend signup API will connect here in Phase 7.`
-      );
-    }, 400);
+    }
   };
 
   return (
@@ -114,6 +127,17 @@ export default function SignupScreen({ navigation, route }) {
           </View>
 
           <AppCard>
+            {apiError ? (
+              <View style={styles.apiErrorBox}>
+                <Ionicons
+                  name="alert-circle-outline"
+                  size={18}
+                  color={COLORS.error}
+                />
+                <Text style={styles.apiErrorText}>{apiError}</Text>
+              </View>
+            ) : null}
+
             {isNgo ? (
               <AppInput
                 label="Organization Name"
@@ -263,6 +287,20 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     color: COLORS.primary,
+  },
+  apiErrorBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    backgroundColor: COLORS.errorLight,
+    borderRadius: RADIUS.sm,
+    padding: 10,
+    marginBottom: SPACING.md,
+  },
+  apiErrorText: {
+    flex: 1,
+    fontSize: 13,
+    color: COLORS.error,
   },
   bottomRow: {
     flexDirection: 'row',
