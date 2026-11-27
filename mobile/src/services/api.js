@@ -2,17 +2,18 @@ import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 
 function getApiUrl() {
-  if (process.env.EXPO_PUBLIC_API_URL) {
-    return process.env.EXPO_PUBLIC_API_URL;
+  const envUrl = process.env.EXPO_PUBLIC_API_URL;
+  if (envUrl && envUrl.startsWith('http')) {
+    return envUrl.replace(/\/+$/, '');
   }
 
   // Expo Go provides the computer's Metro host IP (e.g. "192.168.1.95:8081")
   const hostUri = Constants.expoConfig?.hostUri;
   if (hostUri) {
     const host = hostUri.split(':')[0];
-    if (host === 'localhost' || host === '192.168.1.95') {
+    if (host === 'localhost' || host === '127.0.0.1') {
       if (Platform.OS === 'android') {
-        return 'http://192.168.1.95:5000/api';
+        return 'http://10.0.2.2:5000/api';
       }
       return 'http://localhost:5000/api';
     }
@@ -26,7 +27,8 @@ function getApiUrl() {
 }
 
 export const API_URL = getApiUrl();
-export const SERVER_URL = API_URL.replace('/api', '');
+export const SERVER_ROOT_URL = API_URL.replace('/api', '');
+export const SERVER_URL = SERVER_ROOT_URL;
 
 async function request(endpoint, options = {}) {
   let response;
@@ -34,13 +36,20 @@ async function request(endpoint, options = {}) {
     response = await fetch(`${API_URL}${endpoint}`, options);
   } catch (error) {
     throw new Error(
-      `Cannot connect to backend at ${API_URL}. Make sure the backend server is running and your phone is on the same Wi-Fi.`
+      `Cannot connect to backend at ${API_URL} (${error.message}). Make sure the backend server is running and your phone is on the same Wi-Fi.`
     );
   }
 
-  const data = await response.json();
+  const rawText = await response.text();
+  let data = {};
+  try {
+    data = rawText ? JSON.parse(rawText) : {};
+  } catch (parseError) {
+    data = { message: rawText || 'Unexpected server response' };
+  }
+
   if (!response.ok) {
-    throw new Error(data.message || 'Request failed');
+    throw new Error(data.message || `Request failed (${response.status})`);
   }
   return data;
 }
@@ -88,23 +97,39 @@ export async function getMyDonations(token) {
   });
 }
 
-export async function createDonation(token, formData) {
+export async function createDonation(token, payload) {
+  const isFormData = payload instanceof FormData;
+  const headers = {
+    Accept: 'application/json',
+    Authorization: `Bearer ${token}`,
+  };
+
+  if (!isFormData) {
+    headers['Content-Type'] = 'application/json';
+  }
+
   return request('/donations', {
     method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-    body: formData,
+    headers,
+    body: isFormData ? payload : JSON.stringify(payload),
   });
 }
 
-export async function updateDonation(token, donationId, formData) {
+export async function updateDonation(token, donationId, payload) {
+  const isFormData = payload instanceof FormData;
+  const headers = {
+    Accept: 'application/json',
+    Authorization: `Bearer ${token}`,
+  };
+
+  if (!isFormData) {
+    headers['Content-Type'] = 'application/json';
+  }
+
   return request(`/donations/${donationId}`, {
     method: 'PUT',
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-    body: formData,
+    headers,
+    body: isFormData ? payload : JSON.stringify(payload),
   });
 }
 

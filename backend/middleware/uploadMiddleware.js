@@ -22,11 +22,11 @@ const storage = multer.diskStorage({
 });
 
 function imageFileFilter(req, file, cb) {
-  const ext = path.extname(file.originalname).toLowerCase();
+  const ext = path.extname(file.originalname || '').toLowerCase();
   const isValidMime = ALLOWED_MIME_TYPES.includes(file.mimetype);
   const isValidExt = ALLOWED_EXTENSIONS.includes(ext);
 
-  if (isValidMime && isValidExt) {
+  if (isValidMime && (isValidExt || !ext)) {
     cb(null, true);
   } else {
     const error = new Error('Only JPG, PNG, and WEBP image files are allowed.');

@@ -242,45 +242,75 @@ export default function CreateDonationScreen({ navigation, route }) {
 
     setSubmitting(true);
     try {
-      const formData = new FormData();
-      formData.append('title', title.trim());
-      formData.append('description', description.trim());
-      formData.append('category', category);
-      formData.append('quantity', String(Number(quantity)));
-      formData.append('quantityUnit', quantityUnit);
-      formData.append('servings', String(Number(servings)));
-      formData.append('preparationTime', prepTime.toISOString());
-      formData.append('expiryTime', expiryTime.toISOString());
-      formData.append('pickupAddress', pickupAddress.trim());
-      formData.append('instructions', instructions.trim());
-
-      if (latitude !== null && longitude !== null) {
-        formData.append('latitude', String(latitude));
-        formData.append('longitude', String(longitude));
-      }
+      let payload;
 
       if (selectedImage && selectedImage.uri) {
+        const formData = new FormData();
+        formData.append('title', title.trim());
+        formData.append('description', description.trim());
+        formData.append('category', category);
+        formData.append('quantity', String(Number(quantity)));
+        formData.append('quantityUnit', quantityUnit);
+        formData.append('servings', String(Number(servings)));
+        formData.append('preparationTime', prepTime.toISOString());
+        formData.append('expiryTime', expiryTime.toISOString());
+        formData.append('pickupAddress', pickupAddress.trim());
+        formData.append('instructions', instructions.trim());
+
+        if (latitude !== null && longitude !== null) {
+          formData.append('latitude', String(latitude));
+          formData.append('longitude', String(longitude));
+        }
+
         const uri = selectedImage.uri;
-        const fileName = uri.split('/').pop() || 'food.jpg';
-        const lower = fileName.toLowerCase();
+        const rawName = (
+          selectedImage.fileName ||
+          uri.split('/').pop() ||
+          'food.jpg'
+        ).split('?')[0];
+        const lower = rawName.toLowerCase();
+
         let mimeType = 'image/jpeg';
-        if (lower.endsWith('.png')) mimeType = 'image/png';
-        else if (lower.endsWith('.webp')) mimeType = 'image/webp';
+        let fileName = rawName;
+        if (lower.endsWith('.png')) {
+          mimeType = 'image/png';
+        } else if (lower.endsWith('.webp')) {
+          mimeType = 'image/webp';
+        } else if (!lower.endsWith('.jpg') && !lower.endsWith('.jpeg')) {
+          fileName = `food-${Date.now()}.jpg`;
+        }
 
         formData.append('image', {
           uri,
           name: fileName,
-          type: selectedImage.mimeType || mimeType,
+          type: mimeType,
         });
+
+        payload = formData;
+      } else {
+        payload = {
+          title: title.trim(),
+          description: description.trim(),
+          category,
+          quantity: Number(quantity),
+          quantityUnit,
+          servings: Number(servings),
+          preparationTime: prepTime.toISOString(),
+          expiryTime: expiryTime.toISOString(),
+          pickupAddress: pickupAddress.trim(),
+          instructions: instructions.trim(),
+          latitude,
+          longitude,
+        };
       }
 
       if (isEditing) {
-        await updateDonation(token, existingDonation._id, formData);
+        await updateDonation(token, existingDonation._id, payload);
         Alert.alert('Updated', 'Your food donation has been updated.', [
           { text: 'OK', onPress: () => navigation.goBack() },
         ]);
       } else {
-        await createDonation(token, formData);
+        await createDonation(token, payload);
         Alert.alert(
           'Donation Posted!',
           'Your surplus food is now visible to receivers and NGOs.',
