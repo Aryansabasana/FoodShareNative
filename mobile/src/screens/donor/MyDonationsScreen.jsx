@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
+import { Ionicons } from '@expo/vector-icons';
 import DonationCard from '../../components/DonationCard';
 import EmptyState from '../../components/EmptyState';
 import COLORS from '../../constants/colors';
@@ -18,7 +19,7 @@ import { getMyDonations } from '../../services/api';
 
 const FILTERS = ['All', 'Available', 'Collected', 'Expired'];
 
-export default function MyDonationsScreen() {
+export default function MyDonationsScreen({ navigation }) {
   const { token } = useAuth();
   const [donations, setDonations] = useState([]);
   const [selectedFilter, setSelectedFilter] = useState('All');
@@ -55,10 +56,19 @@ export default function MyDonationsScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>My Donations</Text>
-        <Text style={styles.headerSubtitle}>
-          Track active, collected, and expired food listings
-        </Text>
+        <View>
+          <Text style={styles.headerTitle}>My Donations</Text>
+          <Text style={styles.headerSubtitle}>
+            Track active, collected, and expired food listings
+          </Text>
+        </View>
+        <TouchableOpacity
+          style={styles.addButton}
+          onPress={() => navigation.navigate('CreateDonation')}
+        >
+          <Ionicons name="add" size={20} color={COLORS.white} />
+          <Text style={styles.addButtonText}>Post</Text>
+        </TouchableOpacity>
       </View>
 
       <View style={styles.filterRow}>
@@ -113,6 +123,8 @@ export default function MyDonationsScreen() {
                   ? 'You have not created any food donations yet.'
                   : `No ${selectedFilter.toLowerCase()} donations found.`
               }
+              actionLabel={selectedFilter === 'All' ? 'Post Food Donation' : ''}
+              onAction={() => navigation.navigate('CreateDonation')}
             />
           }
         />
@@ -127,9 +139,26 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.background,
   },
   header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     paddingHorizontal: 16,
     paddingTop: 12,
     paddingBottom: 10,
+  },
+  addButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
+  },
+  addButtonText: {
+    color: COLORS.white,
+    fontSize: 14,
+    fontWeight: '600',
   },
   headerTitle: {
     fontSize: 22,

@@ -148,6 +148,17 @@ export default function DonorDashboardScreen({ navigation }) {
         <View style={styles.actionsRow}>
           <TouchableOpacity
             style={styles.actionCard}
+            onPress={() => navigation.navigate('CreateDonation')}
+          >
+            <View style={styles.actionIconPrimary}>
+              <Ionicons name="add-circle-outline" size={22} color={COLORS.white} />
+            </View>
+            <Text style={styles.actionLabel}>Post Food</Text>
+            <Text style={styles.actionCount}>New listing</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.actionCard}
             onPress={() => navigation.navigate('MyDonations')}
           >
             <View style={styles.actionIcon}>
@@ -169,21 +180,6 @@ export default function DonorDashboardScreen({ navigation }) {
               {myStats.myCollected} collected
             </Text>
           </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.actionCard}
-            onPress={() => navigation.navigate('About')}
-          >
-            <View style={styles.actionIcon}>
-              <Ionicons
-                name="shield-checkmark-outline"
-                size={22}
-                color={COLORS.primary}
-              />
-            </View>
-            <Text style={styles.actionLabel}>Food Safety</Text>
-            <Text style={styles.actionCount}>Guidelines</Text>
-          </TouchableOpacity>
         </View>
 
         <View style={styles.sectionHeaderRow}>
@@ -204,7 +200,9 @@ export default function DonorDashboardScreen({ navigation }) {
             <EmptyState
               icon="nutrition-outline"
               title="No donations posted yet"
-              message="Your posted food donations will appear here. Donation creation opens in Phase 10."
+              message="Share your first surplus meal with receivers and NGOs nearby."
+              actionLabel="Post Food Donation"
+              onAction={() => navigation.navigate('CreateDonation')}
             />
           </View>
         ) : (
@@ -348,6 +346,15 @@ const styles = StyleSheet.create({
     height: 42,
     borderRadius: 12,
     backgroundColor: COLORS.lightGreen,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
+  actionIconPrimary: {
+    width: 42,
+    height: 42,
+    borderRadius: 12,
+    backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 8,

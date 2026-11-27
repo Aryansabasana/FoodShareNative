@@ -17,6 +17,7 @@ import NgoTabs from './NgoTabs';
 import NotificationsScreen from '../screens/common/NotificationsScreen';
 import SettingsScreen from '../screens/common/SettingsScreen';
 import AboutScreen from '../screens/common/AboutScreen';
+import CreateDonationScreen from '../screens/donor/CreateDonationScreen';
 import DonationHistoryScreen from '../screens/donor/DonationHistoryScreen';
 
 const Stack = createNativeStackNavigator();
@@ -50,6 +51,10 @@ export default function RootNavigator() {
           <Stack.Screen name="Notifications" component={NotificationsScreen} />
           <Stack.Screen name="Settings" component={SettingsScreen} />
           <Stack.Screen name="About" component={AboutScreen} />
+          <Stack.Screen
+            name="CreateDonation"
+            component={CreateDonationScreen}
+          />
           <Stack.Screen
             name="DonationHistory"
             component={DonationHistoryScreen}

@@ -61,6 +61,119 @@ async function getPlatformStats(req, res, next) {
   }
 }
 
+// POST /api/donations (Donor only)
+async function createDonation(req, res, next) {
+  try {
+    const {
+      title,
+      description,
+      category,
+      quantity,
+      quantityUnit,
+      servings,
+      preparationTime,
+      expiryTime,
+      pickupAddress,
+      latitude,
+      longitude,
+      instructions,
+    } = req.body;
+
+    if (
+      !title ||
+      !description ||
+      !category ||
+      !quantity ||
+      !servings ||
+      !preparationTime ||
+      !expiryTime ||
+      !pickupAddress
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please fill in all required food donation fields.',
+      });
+    }
+
+    const numericQty = Number(quantity);
+    const numericServings = Number(servings);
+
+    if (Number.isNaN(numericQty) || numericQty <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Quantity must be greater than 0.',
+      });
+    }
+
+    if (Number.isNaN(numericServings) || numericServings < 1) {
+      return res.status(400).json({
+        success: false,
+        message: 'Servings must be at least 1.',
+      });
+    }
+
+    const prepDate = new Date(preparationTime);
+    const expiryDate = new Date(expiryTime);
+
+    if (Number.isNaN(prepDate.getTime()) || Number.isNaN(expiryDate.getTime())) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid preparation time or collection deadline.',
+      });
+    }
+
+    if (expiryDate <= new Date()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Safe collection deadline must be in the future.',
+      });
+    }
+
+    if (expiryDate <= prepDate) {
+      return res.status(400).json({
+        success: false,
+        message: 'Collection deadline must be after the preparation time.',
+      });
+    }
+
+    const imagePath = req.file ? `/uploads/${req.file.filename}` : '';
+
+    const parsedLat =
+      latitude !== undefined && latitude !== '' && latitude !== null
+        ? Number(latitude)
+        : null;
+    const parsedLng =
+      longitude !== undefined && longitude !== '' && longitude !== null
+        ? Number(longitude)
+        : null;
+
+    const donation = await Donation.create({
+      donorId: req.user._id,
+      title: String(title).trim(),
+      description: String(description).trim(),
+      category,
+      quantity: numericQty,
+      quantityUnit: quantityUnit || 'plates',
+      servings: numericServings,
+      image: imagePath,
+      preparationTime: prepDate,
+      expiryTime: expiryDate,
+      pickupAddress: String(pickupAddress).trim(),
+      latitude: Number.isNaN(parsedLat) ? null : parsedLat,
+      longitude: Number.isNaN(parsedLng) ? null : parsedLng,
+      instructions: instructions ? String(instructions).trim() : '',
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: 'Food donation created successfully.',
+      donation,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
 // GET /api/donations/my-donations (Donor only)
 async function getMyDonations(req, res, next) {
   try {
@@ -79,8 +192,165 @@ async function getMyDonations(req, res, next) {
   }
 }
 
+// PUT /api/donations/:id (Donor owner only)
+async function updateDonation(req, res, next) {
+  try {
+    const donation = await Donation.findById(req.params.id);
+    if (!donation) {
+      return res.status(404).json({
+        success: false,
+        message: 'Donation not found.',
+      });
+    }
+
+    if (donation.donorId.toString() !== req.user._id.toString()) {
+      return res.status(403).json({
+        success: false,
+        message: 'You can only edit your own donations.',
+      });
+    }
+
+    if (donation.status !== 'Available') {
+      return res.status(400).json({
+        success: false,
+        message: 'Only active (Available) donations can be edited.',
+      });
+    }
+
+    const {
+      title,
+      description,
+      category,
+      quantity,
+      quantityUnit,
+      servings,
+      preparationTime,
+      expiryTime,
+      pickupAddress,
+      instructions,
+    } = req.body;
+
+    if (title !== undefined) donation.title = String(title).trim();
+    if (description !== undefined) donation.description = String(description).trim();
+    if (category !== undefined) donation.category = category;
+    if (quantityUnit !== undefined) donation.quantityUnit = quantityUnit;
+    if (pickupAddress !== undefined) donation.pickupAddress = String(pickupAddress).trim();
+    if (instructions !== undefined) donation.instructions = String(instructions).trim();
+
+    if (quantity !== undefined) {
+      const numericQty = Number(quantity);
+      if (Number.isNaN(numericQty) || numericQty <= 0) {
+        return res.status(400).json({
+          success: false,
+          message: 'Quantity must be greater than 0.',
+        });
+      }
+      donation.quantity = numericQty;
+    }
+
+    if (servings !== undefined) {
+      const numericServings = Number(servings);
+      if (Number.isNaN(numericServings) || numericServings < 1) {
+        return res.status(400).json({
+          success: false,
+          message: 'Servings must be at least 1.',
+        });
+      }
+      donation.servings = numericServings;
+    }
+
+    if (preparationTime !== undefined) {
+      const prepDate = new Date(preparationTime);
+      if (Number.isNaN(prepDate.getTime())) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid preparation time.',
+        });
+      }
+      donation.preparationTime = prepDate;
+    }
+
+    if (expiryTime !== undefined) {
+      const expiryDate = new Date(expiryTime);
+      if (Number.isNaN(expiryDate.getTime()) || expiryDate <= new Date()) {
+        return res.status(400).json({
+          success: false,
+          message: 'Safe collection deadline must be a valid future time.',
+        });
+      }
+      donation.expiryTime = expiryDate;
+    }
+
+    if (donation.expiryTime <= donation.preparationTime) {
+      return res.status(400).json({
+        success: false,
+        message: 'Collection deadline must be after the preparation time.',
+      });
+    }
+
+    if (req.file) {
+      donation.image = `/uploads/${req.file.filename}`;
+    }
+
+    await donation.save();
+
+    return res.status(200).json({
+      success: true,
+      message: 'Donation updated successfully.',
+      donation,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+// DELETE /api/donations/:id (Donor owner only)
+async function deleteDonation(req, res, next) {
+  try {
+    const donation = await Donation.findById(req.params.id);
+    if (!donation) {
+      return res.status(404).json({
+        success: false,
+        message: 'Donation not found.',
+      });
+    }
+
+    if (donation.donorId.toString() !== req.user._id.toString()) {
+      return res.status(403).json({
+        success: false,
+        message: 'You can only delete your own donations.',
+      });
+    }
+
+    if (donation.status === 'Collected') {
+      return res.status(400).json({
+        success: false,
+        message: 'Collected donations cannot be deleted from history.',
+      });
+    }
+
+    // Cancel any open requests tied to this deleted listing
+    await Request.updateMany(
+      { donationId: donation._id, status: 'Pending' },
+      { $set: { status: 'Cancelled' } }
+    );
+
+    await donation.deleteOne();
+
+    return res.status(200).json({
+      success: true,
+      message: 'Donation deleted successfully.',
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
 module.exports = {
   getPlatformStats,
+  createDonation,
   getMyDonations,
+  updateDonation,
+  deleteDonation,
   syncExpiredDonations,
 };

@@ -10,7 +10,7 @@ function getApiUrl() {
   const hostUri = Constants.expoConfig?.hostUri;
   if (hostUri) {
     const host = hostUri.split(':')[0];
-    if (host === 'localhost' || host === '127.0.0.1') {
+    if (host === 'localhost' || host === '192.168.1.95') {
       if (Platform.OS === 'android') {
         return 'http://10.0.2.2:5000/api';
       }
@@ -82,6 +82,35 @@ export async function getDonationStats(token) {
 export async function getMyDonations(token) {
   return request('/donations/my-donations', {
     method: 'GET',
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+}
+
+export async function createDonation(token, formData) {
+  return request('/donations', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    body: formData,
+  });
+}
+
+export async function updateDonation(token, donationId, formData) {
+  return request(`/donations/${donationId}`, {
+    method: 'PUT',
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    body: formData,
+  });
+}
+
+export async function deleteDonation(token, donationId) {
+  return request(`/donations/${donationId}`, {
+    method: 'DELETE',
     headers: {
       Authorization: `Bearer ${token}`,
     },
