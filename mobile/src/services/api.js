@@ -1,30 +1,17 @@
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 
+
 function getApiUrl() {
   const envUrl = process.env.EXPO_PUBLIC_API_URL;
+
   if (envUrl && envUrl.startsWith('http')) {
     return envUrl.replace(/\/+$/, '');
   }
 
-  // Expo Go provides the computer's Metro host IP (e.g. "192.168.1.95:8081")
-  const hostUri = Constants.expoConfig?.hostUri;
-  if (hostUri) {
-    const host = hostUri.split(':')[0];
-    if (host === 'localhost' || host === '127.0.0.1') {
-      if (Platform.OS === 'android') {
-        return 'http://10.0.2.2:5000/api';
-      }
-      return 'http://localhost:5000/api';
-    }
-    return `http://${host}:5000/api`;
-  }
-
-  if (Platform.OS === 'android') {
-    return 'http://10.0.2.2:5000/api';
-  }
-  return 'http://localhost:5000/api';
+  return 'https://foodsharenative.onrender.com/api';
 }
+
 
 export const API_URL = getApiUrl();
 export const SERVER_ROOT_URL = API_URL.replace('/api', '');
