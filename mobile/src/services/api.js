@@ -19,7 +19,11 @@ export const SERVER_URL = SERVER_ROOT_URL;
 
 async function request(endpoint, options = {}) {
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 15000);
+  let timedOut = false;
+  const timeoutId = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, 65000);
 
   let response;
   try {
@@ -28,13 +32,13 @@ async function request(endpoint, options = {}) {
       signal: controller.signal,
     });
   } catch (error) {
-    if (error.name === 'AbortError') {
+    if (timedOut || error.name === 'AbortError') {
       throw new Error(
-        'Request timed out. Please check your Wi-Fi connection and try again.'
+        'Server took too long to wake up. Please tap Sign In again.'
       );
     }
     throw new Error(
-      `Cannot connect to backend at ${API_URL} (${error.message}). Make sure the backend server is running and your phone is on the same Wi-Fi.`
+      `Cannot connect to backend at ${API_URL}. Please check your internet connection and try again.`
     );
   } finally {
     clearTimeout(timeoutId);
@@ -49,9 +53,19 @@ async function request(endpoint, options = {}) {
   }
 
   if (!response.ok) {
-    throw new Error(data.message || `Request failed (${response.status})`);
+    const err = new Error(data.message || `Request failed (${response.status})`);
+    err.status = response.status;
+    throw err;
   }
   return data;
+}
+
+export async function wakeUpServer() {
+  try {
+    await fetch(`${API_URL}/health`);
+  } catch (error) {
+    // Ignore background wakeup errors
+  }
 }
 
 export async function loginUser(email, password) {

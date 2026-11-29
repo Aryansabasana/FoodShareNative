@@ -2,7 +2,12 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
-import { getCurrentUser, loginUser, registerUser } from '../services/api';
+import {
+  getCurrentUser,
+  loginUser,
+  registerUser,
+  wakeUpServer,
+} from '../services/api';
 
 const AuthContext = createContext();
 const TOKEN_KEY = 'foodshare_token';
@@ -43,9 +48,13 @@ export function AuthProvider({ children }) {
           const data = await getCurrentUser(savedToken);
           setToken(savedToken);
           setUser(data.user);
+        } else {
+          wakeUpServer();
         }
       } catch (error) {
-        await deleteToken();
+        if (error.status === 401) {
+          await deleteToken();
+        }
         setToken(null);
         setUser(null);
       } finally {
